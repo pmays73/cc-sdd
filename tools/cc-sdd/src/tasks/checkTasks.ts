@@ -336,11 +336,37 @@ const analyzeTaskGraph = (contents: string): TaskGraphReport => {
     }
   }
 
+  const byId = new Map<string, Task>();
+  for (const task of tasks) {
+    if (task.id && !byId.has(task.id)) byId.set(task.id, task);
+  }
+  const hasDependencyPath = (startId: string, targetId: string): boolean => {
+    const pending = [startId];
+    const visited = new Set<string>();
+    while (pending.length > 0) {
+      const currentId = pending.pop()!;
+      if (currentId === targetId) return true;
+      if (visited.has(currentId)) continue;
+      visited.add(currentId);
+      for (const dependency of byId.get(currentId)?.dependencies ?? []) {
+        if (byId.has(dependency.id) && !visited.has(dependency.id)) pending.push(dependency.id);
+      }
+    }
+    return false;
+  };
+
   const parallelTasks = tasks.filter((task) => task.id && task.parallel && task.boundaries.length > 0);
   for (let left = 0; left < parallelTasks.length; left += 1) {
     for (let right = left + 1; right < parallelTasks.length; right += 1) {
       const first = parallelTasks[left];
       const second = parallelTasks[right];
+      if (
+        first.id &&
+        second.id &&
+        (hasDependencyPath(first.id, second.id) || hasDependencyPath(second.id, first.id))
+      ) {
+        continue;
+      }
       const firstBoundaries = new Set(first.boundaries.map((boundary) => boundary.toLowerCase()));
       for (const boundary of second.boundaries) {
         if (firstBoundaries.has(boundary.toLowerCase())) {
@@ -354,10 +380,6 @@ const analyzeTaskGraph = (contents: string): TaskGraphReport => {
     }
   }
 
-  const byId = new Map<string, Task>();
-  for (const task of tasks) {
-    if (task.id && !byId.has(task.id)) byId.set(task.id, task);
-  }
   const visited = new Set<string>();
   const visiting = new Set<string>();
   const reportedCycles = new Set<string>();

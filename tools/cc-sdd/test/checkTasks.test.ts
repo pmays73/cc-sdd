@@ -262,6 +262,22 @@ describe('checkTaskGraph', () => {
     ]);
   });
 
+  it('does not warn about shared boundaries for tasks connected by direct or transitive dependencies', () => {
+    expect(checkTaskGraph([
+      '- [ ] 1. First group',
+      '- [ ] 1.1 (P) First implementation',
+      '  - _Boundary: API_',
+      '- [ ] 2. Second group',
+      '- [ ] 2.1 (P) Second implementation',
+      '  - _Boundary: api_',
+      '  - _Depends: 1.1_',
+      '- [ ] 3. Third group',
+      '- [ ] 3.1 (P) Third implementation',
+      '  - _Boundary: API_',
+      '  - _Depends: 2.1_',
+    ].join('\n'))).toEqual([]);
+  });
+
   it('does not turn self-dependencies into duplicate cycle diagnostics', () => {
     expect(checkTaskGraph([
       '- [ ] 1. Setup _Depends: 1_',
