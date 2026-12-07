@@ -1,0 +1,41 @@
+name: Check Task Graph
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-tasks-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  check-tasks:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - macos-latest
+    defaults:
+      run:
+        working-directory: tools/cc-sdd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: tools/cc-sdd/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npx vitest run test/checkTasks.test.ts test/args.test.ts test/cliEntry.test.ts test/cliEntryEdgeCases.test.ts
+      - run: node dist/cli.js check-tasks test/fixtures/tasks/cc-sdd-tasks.md

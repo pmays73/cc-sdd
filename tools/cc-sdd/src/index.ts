@@ -18,6 +18,7 @@ import { determineCategoryPolicies, printSummary, summarizeCategories, type Cate
 import { defaultIO, type CliIO } from './cli/io.js';
 import { colors, formatBox, formatError, formatHeading, formatSuccess, formatWarning } from './cli/ui/colors.js';
 import { isInteractive, promptChoice, promptConfirm } from './cli/ui/prompt.js';
+import { runTaskGraphCheck } from './tasks/checkTasks.js';
 
 const agentKeys = agentList;
 const aliasFlags = Array.from(new Set(agentKeys.flatMap((key) => getAgentDefinition(key).aliasFlags)));
@@ -27,6 +28,7 @@ const agentAliasLine = aliasFlags.length > 0 ? `  ${aliasFlags.join(' | ')}  Age
 const helpText = `Usage: cc-sdd [options]
 
 Options:
+  check-tasks <tasks.md>                      Validate task IDs and explicit dependencies
   --agent <${agentKeys.join('|')}>  Select agent
 ${agentAliasLine}  --lang <ja|en|zh-TW|zh|es|pt|de|fr|ru|it|ko|ar|el|vi>  Language
   --os <auto|mac|windows|linux>               Target OS (auto uses runtime)
@@ -44,6 +46,11 @@ ${agentAliasLine}  --lang <ja|en|zh-TW|zh|es|pt|de|fr|ru|it|ko|ar|el|vi>  Langua
   -v, --version                               Show version
 
 Note: In non-TTY environments, prompt mode falls back to skip.`;
+
+const checkTasksHelpText = `Usage: cc-sdd check-tasks <tasks.md>
+
+Check task IDs, parent tasks, and explicit _Depends: annotations in a tasks.md file.
+The command is read-only and exits with status 1 when structural errors are found.`;
 
 const resolveManifestPath = async (
   resolvedAgent: string,
@@ -207,11 +214,11 @@ export const runCli = async (
   loadedConfig: UserConfig = {},
   execOpts?: { cwd?: string; templatesRoot?: string },
 ): Promise<number> => {
-  if (argv.includes('--help') || argv.includes('-h')) {
+  if (argv[0] !== 'check-tasks' && (argv.includes('--help') || argv.includes('-h'))) {
     io.log(helpText);
     return 0;
   }
-  if (argv.includes('--version') || argv.includes('-v')) {
+  if (argv[0] !== 'check-tasks' && (argv.includes('--version') || argv.includes('-v'))) {
     showVersion(io);
     return 0;
   }
@@ -223,6 +230,16 @@ export const runCli = async (
     const msg = error instanceof Error ? error.message : String(error);
     io.error(formatError(`Error: ${msg}`));
     return 1;
+  }
+
+  if (parsedArgs.command === 'check-tasks') {
+    if (parsedArgs.commandHelp) {
+      io.log(checkTasksHelpText);
+      return 0;
+    }
+    if (parsedArgs.taskFile) {
+      return runTaskGraphCheck(parsedArgs.taskFile, io);
+    }
   }
 
   parsedArgs.agent = await ensureAgentSelection(parsedArgs.agent ?? loadedConfig.agent, io);

@@ -2,6 +2,15 @@ import { describe, it, expect } from 'vitest';
 import { parseArgs, type ParsedArgs } from '../src/cli/args';
 
 describe('parseArgs', () => {
+  it('parses the check-tasks subcommand and its file path', () => {
+    expect(parseArgs(['check-tasks', 'spec/tasks.md'])).toEqual({
+      command: 'check-tasks',
+      taskFile: 'spec/tasks.md',
+    });
+    expect(() => parseArgs(['check-tasks'])).toThrowError(/requires a tasks\.md file path/);
+    expect(() => parseArgs(['check-tasks', 'tasks.md', 'extra'])).toThrowError(/Unexpected check-tasks argument/);
+  });
+
   it('parses basic flags with explicit values', () => {
     const args = parseArgs([
       '--agent', 'claude-code',

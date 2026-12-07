@@ -149,7 +149,23 @@ npx cc-sdd@latest --dry-run --backup
 
 # Custom specs directory
 npx cc-sdd@latest --kiro-dir docs
+
+# Check task IDs and explicit dependencies in a spec task plan (read-only)
+npx cc-sdd check-tasks .kiro/specs/my-feature/tasks.md
 ```
+
+`check-tasks` accepts Kiro and cc-sdd task lists with numbered checkbox tasks,
+including numbered parent headings. It validates task IDs, parent declarations,
+and explicit `_Depends:` references (including cycles); dependency annotations
+in fenced examples and notes outside task bodies are ignored. Kiro task lists
+without explicit dependency annotations are still checked structurally; the
+command reports that no explicit dependency edges were found.
+
+An optional test task may use either `- [ ]* 7.9 ...` or `- [ ] 7.9* ...`.
+Missing `_Boundary:` annotations on `(P)` tasks and overlapping boundaries
+between parallel tasks produce advisory warnings; they do not fail the check.
+Malformed task IDs, unresolved dependencies, cycles, and required tasks that
+depend on optional tasks are errors and produce exit status 1.
 
 ## Customization
 
