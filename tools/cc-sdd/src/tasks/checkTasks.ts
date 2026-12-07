@@ -32,10 +32,10 @@ type Fence = {
 };
 
 const taskLinePattern = /^(\s*)[-*+]\s+\[([ xX])\](\*)?\s*(.*)$/;
-const validTaskIdPattern = /^\d+(?:\.\d+)?$/;
+const validTaskIdPattern = /^\d+(?:\.\d+)*$/;
 const dependsAnnotationPattern = /_Depends\s*:\s*([^_\r\n]*)(_|$)/gi;
 const boundaryMarkerPattern = /_Boundary\s*:/gi;
-const taskHeadingPattern = /^#{1,6}\s+(\d+)\.(?:\s+|$)/;
+const taskHeadingPattern = /^#{1,6}\s+(\d+(?:\.\d+)*)\.(?:\s+|$)/;
 
 const findFencedCodeDelimiter = (line: string, lineNumber: number): Fence | undefined => {
   const match = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
@@ -58,7 +58,7 @@ const parseTaskText = (
   text: string,
 ): { id?: string; optional: boolean; description: string; malformedId?: string } => {
   const trimmed = text.trim();
-  const numbered = trimmed.match(/^(\d+(?:\.\d+)?)(\*)?(?:\.(?=\s|$|\(P\)))?(?:\s*(\(P\))?)?(?:\s+(.*)|$)/i);
+  const numbered = trimmed.match(/^(\d+(?:\.\d+)*)(\*)?(?:\.(?=\s|$|\(P\)))?(?:\s*(\(P\))?)?(?:\s+(.*)|$)/i);
 
   if (numbered) {
     const id = numbered[1];
@@ -221,7 +221,7 @@ const analyzeTaskGraph = (contents: string): TaskGraphReport => {
         addDiagnostic(
           lineNumber,
           'error',
-          `malformed task ID "${parsed.malformedId}"; expected a number or number.number`,
+          `malformed task ID "${parsed.malformedId}"; expected dot-separated numeric segments`,
         );
         addTask({
           line: lineNumber,
@@ -283,8 +283,10 @@ const analyzeTaskGraph = (contents: string): TaskGraphReport => {
     while (current?.id && !visited.has(current.id)) {
       if (current.optional) return true;
       visited.add(current.id);
-      const parentId: string = current.id.split('.')[0];
-      current = parentId === current.id ? undefined : firstTaskForId(parentId);
+      const segments: string[] = current.id.split('.');
+      const parentId: string | undefined =
+        segments.length > 1 ? segments.slice(0, -1).join('.') : undefined;
+      current = parentId ? firstTaskForId(parentId) : undefined;
     }
     return false;
   };
@@ -292,8 +294,11 @@ const analyzeTaskGraph = (contents: string): TaskGraphReport => {
   for (const task of tasks) {
     if (task.id) {
       const segments = task.id.split('.');
-      if (segments.length === 2 && !idCounts.has(segments[0])) {
-        addDiagnostic(task.line, 'error', `task "${task.id}" has no parent task "${segments[0]}"`);
+      if (segments.length > 1) {
+        const parentId = segments.slice(0, -1).join('.');
+        if (!idCounts.has(parentId)) {
+          addDiagnostic(task.line, 'error', `task "${task.id}" has no parent task "${parentId}"`);
+        }
       }
     }
 
@@ -324,13 +329,6 @@ const analyzeTaskGraph = (contents: string): TaskGraphReport => {
           dependency.line,
           'error',
           `${ownerLabel} cannot depend on optional task "${dependency.id}"`,
-        );
-      }
-      if (task.id && target.line > task.line) {
-        addDiagnostic(
-          dependency.line,
-          'error',
-          `task "${task.id}" depends on later task "${dependency.id}" (line ${target.line})`,
         );
       }
     }

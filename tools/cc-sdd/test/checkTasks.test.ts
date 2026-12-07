@@ -52,17 +52,17 @@ describe('checkTaskGraph', () => {
 
     expect(diagnostics).toEqual([
       { line: 2, severity: 'error', message: 'duplicate task ID "1" (first declared on line 1)' },
-      { line: 3, severity: 'error', message: 'malformed task ID "1.a"; expected a number or number.number' },
+      { line: 3, severity: 'error', message: 'malformed task ID "1.a"; expected dot-separated numeric segments' },
       { line: 4, severity: 'error', message: 'task "3.1" has no parent task "3"' },
     ]);
     expect(checkTaskGraph('- [ ] A.1 Invalid ID')).toEqual([
-      { line: 1, severity: 'error', message: 'malformed task ID "A.1"; expected a number or number.number' },
+      { line: 1, severity: 'error', message: 'malformed task ID "A.1"; expected dot-separated numeric segments' },
     ]);
     expect(checkTaskGraph([
       '- [ ] 1.a Invalid ID',
       '  - _Depends: 99_',
     ].join('\n'))).toEqual([
-      { line: 1, severity: 'error', message: 'malformed task ID "1.a"; expected a number or number.number' },
+      { line: 1, severity: 'error', message: 'malformed task ID "1.a"; expected dot-separated numeric segments' },
     ]);
   });
 
@@ -99,7 +99,7 @@ describe('checkTaskGraph', () => {
     ]);
   });
 
-  it('reports dependency cycles and dependencies on later tasks', () => {
+  it('reports dependency cycles even when an edge points to a later-declared task', () => {
     const diagnostics = checkTaskGraph([
       '- [ ] 1. First',
       '  - _Depends: 2_',
@@ -108,9 +108,15 @@ describe('checkTaskGraph', () => {
     ].join('\n'));
 
     expect(diagnostics).toEqual([
-      { line: 2, severity: 'error', message: 'task "1" depends on later task "2" (line 3)' },
       { line: 4, severity: 'error', message: 'dependency cycle detected: 1 -> 2 -> 1' },
     ]);
+  });
+
+  it('accepts an acyclic dependency on a task declared later in the file', () => {
+    expect(checkTaskGraph([
+      '- [ ] 1. Preparation _Depends: 2_',
+      '- [ ] 2. Prerequisite',
+    ].join('\n'))).toEqual([]);
   });
 
   it('rejects a required task depending on an optional task', () => {
@@ -134,6 +140,36 @@ describe('checkTaskGraph', () => {
       '  - _Boundary: Storage_',
       '  - _Depends: 7.8_',
     ].join('\n'))).toEqual([]);
+  });
+
+  it('supports arbitrary numeric ID depth and resolves the immediate parent', () => {
+    expect(checkTaskGraph([
+      '## 1. Foundation',
+      '- [ ]* 1.1 Optional stage',
+      '### 1.1.1. Nested heading',
+      '- [ ] 1.1.1.1 Nested task',
+      '- [ ] 2. Required task',
+      '  - _Depends: 1.1.1.1_',
+    ].join('\n'))).toEqual([
+      {
+        line: 6,
+        severity: 'error',
+        message: 'required task "2" cannot depend on optional task "1.1.1.1"',
+      },
+    ]);
+  });
+
+  it('reports a missing immediate parent at any nesting depth', () => {
+    expect(checkTaskGraph([
+      '- [ ] 1. Parent',
+      '- [ ] 1.2.1 Child with missing parent 1.2',
+    ].join('\n'))).toEqual([
+      {
+        line: 2,
+        severity: 'error',
+        message: 'task "1.2.1" has no parent task "1.2"',
+      },
+    ]);
   });
 
   it('accepts BOM-prefixed Markdown and all standard unordered checklist markers', () => {

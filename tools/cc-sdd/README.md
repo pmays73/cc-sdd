@@ -155,8 +155,10 @@ npx cc-sdd check-tasks .kiro/specs/my-feature/tasks.md
 ```
 
 `check-tasks` accepts Kiro and cc-sdd task lists with numbered checkbox tasks,
-including numbered parent headings. It validates task IDs, parent declarations,
-and explicit `_Depends:` references (including cycles); dependency annotations
+including dot-separated IDs at any depth and numbered parent headings. It validates
+task IDs, immediate parent declarations, and explicit `_Depends:` references
+(including cycles). A dependency may point to a task declared later in the file;
+the graph is validated independently of presentation order. Dependency annotations
 in fenced examples and notes outside task bodies are ignored. Kiro task lists
 without explicit dependency annotations are still checked structurally; the
 command reports that no explicit dependency edges were found.
