@@ -31,9 +31,10 @@ type Fence = {
   startLine: number;
 };
 
-const taskLinePattern = /^(\s*)[-*+]\s+\[([^\]\r\n])\](\*)?\s*(.*)$/u;
+const taskLinePattern = /^(\s*)[-*+]\s+\[([^\]\r\n]+)\](\*)?(?=\s|$)\s*(.*)$/u;
 const conventionalTaskStates = new Set([' ', 'x', 'o', '-']);
-const taskIdPattern = String.raw`\d+[a-z]*(?:\.\d+[a-z]*)*`;
+const checkboxStateSegmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+const taskIdPattern = String.raw`\d+[a-z]?(?:\.\d+[a-z]?)*`;
 const validTaskIdPattern = new RegExp(`^${taskIdPattern}$`, 'i');
 const dependsAnnotationPattern = /_Depends\s*:\s*([^_\r\n]*)(_|$)/gi;
 const boundaryMarkerPattern = /_Boundary\s*:/gi;
@@ -52,6 +53,43 @@ const findFencedCodeDelimiter = (line: string, lineNumber: number): Fence | unde
 const getImmediateParentId = (id: string): string | undefined => {
   const lastSeparator = id.lastIndexOf('.');
   return lastSeparator < 0 ? undefined : id.slice(0, lastSeparator);
+};
+
+const normalizeTaskId = (id: string): string => id.toLowerCase();
+
+const isSingleGrapheme = (value: string): boolean => {
+  const segments = checkboxStateSegmenter.segment(value)[Symbol.iterator]();
+  const first = segments.next();
+  return !first.done && segments.next().done === true;
+};
+
+const normalizeMarkdownReferenceLabel = (label: string): string => label.trim().replace(/\s+/g, ' ').toLowerCase();
+
+const collectMarkdownReferenceLabels = (contents: string): Set<string> => {
+  const labels = new Set<string>();
+  const lines = contents.replace(/^\uFEFF/, '').split(/\r?\n/);
+  let fence: Fence | undefined;
+  for (const line of lines) {
+    if (fence) {
+      if (isClosingFence(line, fence)) fence = undefined;
+      continue;
+    }
+    const openingFence = findFencedCodeDelimiter(line, 0);
+    if (openingFence) {
+      fence = openingFence;
+      continue;
+    }
+    const definition = line.match(/^\s{0,3}\[([^\]\r\n]+)\]:/);
+    if (definition) labels.add(normalizeMarkdownReferenceLabel(definition[1]));
+  }
+  return labels;
+};
+
+const isStandaloneMarkdownReference = (text: string, labels: Set<string>): boolean => {
+  const reference = text.trim().match(/^\[([^\]\r\n]+)\](?:\s*\[([^\]\r\n]*)\])?$/);
+  if (!reference) return false;
+  const label = normalizeMarkdownReferenceLabel(reference[2] || reference[1]);
+  return labels.has(label);
 };
 
 const isClosingFence = (line: string, fence: Fence): boolean => {
@@ -161,6 +199,7 @@ const analyzeTaskGraph = (contents: string): TaskGraphReport => {
   const tasks: Task[] = [];
   const taskStack: Task[] = [];
   const idCounts = new Map<string, Task[]>();
+  const markdownReferenceLabels = collectMarkdownReferenceLabels(contents);
   let fence: Fence | undefined;
   let checkboxTaskCount = 0;
   let numberedTaskCount = 0;
@@ -174,9 +213,10 @@ const analyzeTaskGraph = (contents: string): TaskGraphReport => {
     taskStack.push(task);
     if (task.id) {
       numberedTaskCount += 1;
-      const matchingTasks = idCounts.get(task.id) ?? [];
+      const key = normalizeTaskId(task.id);
+      const matchingTasks = idCounts.get(key) ?? [];
       matchingTasks.push(task);
-      idCounts.set(task.id, matchingTasks);
+      idCounts.set(key, matchingTasks);
     }
   };
 
@@ -215,8 +255,10 @@ const analyzeTaskGraph = (contents: string): TaskGraphReport => {
 
     const taskMatch = line.match(taskLinePattern);
     if (taskMatch) {
-      checkboxTaskCount += 1;
       const [, indentation, checkboxState, checkboxOptionalMarker, taskText] = taskMatch;
+      if (!isSingleGrapheme(checkboxState)) continue;
+      if (isStandaloneMarkdownReference(taskText, markdownReferenceLabels)) continue;
+      checkboxTaskCount += 1;
       if (!conventionalTaskStates.has(checkboxState.toLowerCase())) {
         addDiagnostic(
           lineNumber,
@@ -240,7 +282,7 @@ const analyzeTaskGraph = (contents: string): TaskGraphReport => {
         addDiagnostic(
           lineNumber,
           'error',
-          `malformed task ID "${parsed.malformedId}"; expected dot-separated numeric segments with an optional alphabetic suffix`,
+          `malformed task ID "${parsed.malformedId}"; expected dot-separated numeric segments, each with an optional single-letter suffix (for example "1.2" or "1.2a")`,
         );
         addTask({
           line: lineNumber,
@@ -288,20 +330,24 @@ const analyzeTaskGraph = (contents: string): TaskGraphReport => {
     addDiagnostic(1, 'error', 'no Markdown checkbox tasks found');
   }
 
-  for (const [id, occurrences] of idCounts) {
+  for (const occurrences of idCounts.values()) {
     for (const duplicate of occurrences.slice(1)) {
-      addDiagnostic(duplicate.line, 'error', `duplicate task ID "${id}" (first declared on line ${occurrences[0].line})`);
+      addDiagnostic(
+        duplicate.line,
+        'error',
+        `duplicate task ID "${duplicate.id}" (first declared on line ${occurrences[0].line})`,
+      );
     }
   }
 
-  const firstTaskForId = (id: string): Task | undefined => idCounts.get(id)?.[0];
+  const firstTaskForId = (id: string): Task | undefined => idCounts.get(normalizeTaskId(id))?.[0];
   const isEffectivelyOptional = (task: Task): boolean => {
     if (task.optional) return true;
     let current: Task | undefined = task;
     const visited = new Set<string>();
-    while (current?.id && !visited.has(current.id)) {
+    while (current?.id && !visited.has(normalizeTaskId(current.id))) {
       if (current.optional) return true;
-      visited.add(current.id);
+      visited.add(normalizeTaskId(current.id));
       const parentId = getImmediateParentId(current.id);
       current = parentId ? firstTaskForId(parentId) : undefined;
     }
@@ -311,7 +357,7 @@ const analyzeTaskGraph = (contents: string): TaskGraphReport => {
   for (const task of tasks) {
     if (task.id) {
       const parentId = getImmediateParentId(task.id);
-      if (parentId && !idCounts.has(parentId)) {
+      if (parentId && !idCounts.has(normalizeTaskId(parentId))) {
         addDiagnostic(task.line, 'error', `task "${task.id}" has no parent task "${parentId}"`);
       }
     }
@@ -325,7 +371,7 @@ const analyzeTaskGraph = (contents: string): TaskGraphReport => {
     }
 
     for (const dependency of task.dependencies) {
-      if (task.id && dependency.id === task.id) {
+      if (task.id && normalizeTaskId(dependency.id) === normalizeTaskId(task.id)) {
         addDiagnostic(dependency.line, 'error', `task "${task.id}" cannot depend on itself`);
         continue;
       }
@@ -350,18 +396,20 @@ const analyzeTaskGraph = (contents: string): TaskGraphReport => {
 
   const byId = new Map<string, Task>();
   for (const task of tasks) {
-    if (task.id && !byId.has(task.id)) byId.set(task.id, task);
+    if (task.id && !byId.has(normalizeTaskId(task.id))) byId.set(normalizeTaskId(task.id), task);
   }
   const hasDependencyPath = (startId: string, targetId: string): boolean => {
-    const pending = [startId];
+    const normalizedTargetId = normalizeTaskId(targetId);
+    const pending = [normalizeTaskId(startId)];
     const visited = new Set<string>();
     while (pending.length > 0) {
       const currentId = pending.pop()!;
-      if (currentId === targetId) return true;
+      if (currentId === normalizedTargetId) return true;
       if (visited.has(currentId)) continue;
       visited.add(currentId);
       for (const dependency of byId.get(currentId)?.dependencies ?? []) {
-        if (byId.has(dependency.id) && !visited.has(dependency.id)) pending.push(dependency.id);
+        const dependencyId = normalizeTaskId(dependency.id);
+        if (byId.has(dependencyId) && !visited.has(dependencyId)) pending.push(dependencyId);
       }
     }
     return false;
@@ -397,25 +445,27 @@ const analyzeTaskGraph = (contents: string): TaskGraphReport => {
   const reportedCycles = new Set<string>();
   const visit = (task: Task, stack: string[], viaLine?: number) => {
     if (!task.id) return;
-    if (visiting.has(task.id)) {
-      const cycleStart = stack.indexOf(task.id);
+    const taskKey = normalizeTaskId(task.id);
+    if (visiting.has(taskKey)) {
+      const cycleStart = stack.findIndex((id) => normalizeTaskId(id) === taskKey);
       const cycle = [...stack.slice(cycleStart), task.id];
-      const cycleKey = [...new Set(cycle.slice(0, -1))].sort().join(',');
+      const cycleKey = [...new Set(cycle.slice(0, -1).map(normalizeTaskId))].sort().join(',');
       if (!reportedCycles.has(cycleKey)) {
         reportedCycles.add(cycleKey);
         addDiagnostic(viaLine ?? task.line, 'error', `dependency cycle detected: ${cycle.join(' -> ')}`);
       }
       return;
     }
-    if (visited.has(task.id)) return;
-    visiting.add(task.id);
+    if (visited.has(taskKey)) return;
+    visiting.add(taskKey);
     for (const dependency of task.dependencies) {
-      if (dependency.id === task.id) continue;
-      const target = byId.get(dependency.id);
+      const dependencyId = normalizeTaskId(dependency.id);
+      if (dependencyId === taskKey) continue;
+      const target = byId.get(dependencyId);
       if (target) visit(target, [...stack, task.id], dependency.line);
     }
-    visiting.delete(task.id);
-    visited.add(task.id);
+    visiting.delete(taskKey);
+    visited.add(taskKey);
   };
   for (const task of tasks) visit(task, []);
 

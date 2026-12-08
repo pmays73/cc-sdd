@@ -44,9 +44,9 @@ describe('checkTaskGraph', () => {
 
   it('recognizes [o] and [O] as task states and resolves dependencies to them', () => {
     expect(checkTaskGraph([
-      '- [o] 1. Implemented but live verification pending',
-      '- [O] 2. Another implemented task',
-      '- [ ] 3. Required follow-up _Depends: 1, 2_',
+      '- [o] 1. Task with lowercase custom marker',
+      '- [O] 2. Task with uppercase custom marker',
+      '- [ ] 3. Follow-up _Depends: 1, 2_',
     ].join('\n'))).toEqual([]);
   });
 
@@ -58,20 +58,50 @@ describe('checkTaskGraph', () => {
     ].join('\n'))).toEqual([]);
   });
 
-  it('accepts arbitrary Unicode checkbox states and warns on unconventional markers', () => {
+  it('accepts custom grapheme checkbox states, checks their metadata, and ignores Markdown links', () => {
     expect(checkTaskGraph([
-      '- [ ] 1. Open task',
-      '- [x] 2. Complete task',
-      '- [-] 3. In-progress task',
-      '- [🔥] 4. Custom-state task',
-      '- [ ] 5. Depends on custom-state task _Depends: 4_',
+      '- [⚠️] 1. Custom-state task _Depends: 99_',
+      '- [👩🏽‍💻] 2. Another custom-state task',
+      '- [ ] 3. Depends on custom-state task _Depends: 2_',
+      '- [reference](https://example.test)',
     ].join('\n'))).toEqual([
+      { line: 1, severity: 'error', message: 'task "1" depends on unknown task "99"' },
       {
-        line: 4,
+        line: 1,
         severity: 'warning',
-        message: 'non-standard checkbox state "🔥"; accepted, but expected blank, x/X, o/O, or -',
+        message: 'non-standard checkbox state "⚠️"; accepted, but expected blank, x/X, o/O, or -',
+      },
+      {
+        line: 2,
+        severity: 'warning',
+        message: 'non-standard checkbox state "👩🏽‍💻"; accepted, but expected blank, x/X, o/O, or -',
       },
     ]);
+  });
+
+  it('does not count a standalone Markdown reference link as a checkbox task', () => {
+    expect(checkTaskGraph([
+      '- [x] [docs]',
+      '',
+      '[docs]: https://example.test',
+    ].join('\n'))).toEqual([
+      { line: 1, severity: 'error', message: 'no Markdown checkbox tasks found' },
+    ]);
+
+    expect(checkTaskGraph([
+      '- [x] [docs] update documentation',
+      '',
+      '[docs]: https://example.test',
+    ].join('\n'))).toEqual([]);
+  });
+
+  it('does not treat reference definitions inside fenced examples as active links', () => {
+    expect(checkTaskGraph([
+      '- [x] [docs]',
+      '```md',
+      '[docs]: https://example.test',
+      '```',
+    ].join('\n'))).toEqual([]);
   });
 
   it('reports duplicate IDs, malformed IDs, and missing parents with exact lines', () => {
@@ -87,7 +117,7 @@ describe('checkTaskGraph', () => {
       {
         line: 3,
         severity: 'error',
-        message: 'malformed task ID "1.a"; expected dot-separated numeric segments with an optional alphabetic suffix',
+        message: 'malformed task ID "1.a"; expected dot-separated numeric segments, each with an optional single-letter suffix (for example "1.2" or "1.2a")',
       },
       { line: 4, severity: 'error', message: 'task "3.1" has no parent task "3"' },
     ]);
@@ -95,7 +125,7 @@ describe('checkTaskGraph', () => {
       {
         line: 1,
         severity: 'error',
-        message: 'malformed task ID "A.1"; expected dot-separated numeric segments with an optional alphabetic suffix',
+        message: 'malformed task ID "A.1"; expected dot-separated numeric segments, each with an optional single-letter suffix (for example "1.2" or "1.2a")',
       },
     ]);
     expect(checkTaskGraph([
@@ -105,7 +135,7 @@ describe('checkTaskGraph', () => {
       {
         line: 1,
         severity: 'error',
-        message: 'malformed task ID "1.a"; expected dot-separated numeric segments with an optional alphabetic suffix',
+        message: 'malformed task ID "1.a"; expected dot-separated numeric segments, each with an optional single-letter suffix (for example "1.2" or "1.2a")',
       },
     ]);
   });
@@ -262,6 +292,55 @@ describe('checkTaskGraph', () => {
         message: 'task "11.3a" has no parent task "11"',
       },
     ]);
+  });
+
+  it('resolves suffixed IDs case-insensitively for parents and dependencies', () => {
+    expect(checkTaskGraph([
+      '- [ ] 11. Parent',
+      '- [ ] 11.3a Existing task',
+      '- [ ] 11.3A.1 Nested child with uppercase suffix',
+      '- [ ] 12. Consumer _Depends: 11.3A_',
+    ].join('\n'))).toEqual([]);
+  });
+
+  it('reports suffixed IDs that differ only by case as duplicates', () => {
+    expect(checkTaskGraph([
+      '- [ ] 11. Parent',
+      '- [ ] 11.3a First declaration',
+      '- [ ] 11.3A Duplicate declaration',
+    ].join('\n'))).toEqual([
+      { line: 3, severity: 'error', message: 'duplicate task ID "11.3A" (first declared on line 2)' },
+    ]);
+  });
+
+  it('supports suffixes in nested IDs, suffixed headings, optional tasks, and parallel tasks', () => {
+    expect(checkTaskGraph([
+      '## 11a. Suffixed heading parent',
+      '- [ ] 11a.1 Nested under heading',
+      '- [ ] 12. Numbered parent',
+      '- [ ] 12.3a* Optional suffixed task',
+      '- [ ] 12.3b (P) Parallel suffixed task',
+      '  - _Boundary: API_',
+      '- [ ] 12.3b.1 Nested under suffixed task',
+    ].join('\n'))).toEqual([]);
+  });
+
+  it('rejects multi-letter suffixes while permitting one suffix letter per ID segment', () => {
+    expect(checkTaskGraph([
+      '- [ ] 1. Parent',
+      '- [ ] 1.2ab Invalid multi-letter suffix',
+    ].join('\n'))).toEqual([
+      {
+        line: 2,
+        severity: 'error',
+        message: 'malformed task ID "1.2ab"; expected dot-separated numeric segments, each with an optional single-letter suffix (for example "1.2" or "1.2a")',
+      },
+    ]);
+    expect(checkTaskGraph([
+      '- [ ] 1. Parent',
+      '- [ ] 1a. Child',
+      '- [ ] 1a.2b Nested suffixed child',
+    ].join('\n'))).toEqual([]);
   });
 
   it('reports a missing immediate parent at any nesting depth', () => {
