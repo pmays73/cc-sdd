@@ -42,6 +42,38 @@ describe('checkTaskGraph', () => {
     ].join('\n'))).toEqual([]);
   });
 
+  it('recognizes [o] and [O] as task states and resolves dependencies to them', () => {
+    expect(checkTaskGraph([
+      '- [o] 1. Implemented but live verification pending',
+      '- [O] 2. Another implemented task',
+      '- [ ] 3. Required follow-up _Depends: 1, 2_',
+    ].join('\n'))).toEqual([]);
+  });
+
+  it('accepts the in-progress [-] checkbox state used by public task plans', () => {
+    expect(checkTaskGraph([
+      '- [ ] 1. Parent task',
+      '- [-] 1.1 In-progress subtask',
+      '- [ ] 1.2 Follow-up subtask',
+    ].join('\n'))).toEqual([]);
+  });
+
+  it('accepts arbitrary Unicode checkbox states and warns on unconventional markers', () => {
+    expect(checkTaskGraph([
+      '- [ ] 1. Open task',
+      '- [x] 2. Complete task',
+      '- [-] 3. In-progress task',
+      '- [🔥] 4. Custom-state task',
+      '- [ ] 5. Depends on custom-state task _Depends: 4_',
+    ].join('\n'))).toEqual([
+      {
+        line: 4,
+        severity: 'warning',
+        message: 'non-standard checkbox state "🔥"; accepted, but expected blank, x/X, o/O, or -',
+      },
+    ]);
+  });
+
   it('reports duplicate IDs, malformed IDs, and missing parents with exact lines', () => {
     const diagnostics = checkTaskGraph([
       '- [ ] 1. Setup',
@@ -52,17 +84,29 @@ describe('checkTaskGraph', () => {
 
     expect(diagnostics).toEqual([
       { line: 2, severity: 'error', message: 'duplicate task ID "1" (first declared on line 1)' },
-      { line: 3, severity: 'error', message: 'malformed task ID "1.a"; expected dot-separated numeric segments' },
+      {
+        line: 3,
+        severity: 'error',
+        message: 'malformed task ID "1.a"; expected dot-separated numeric segments with an optional alphabetic suffix',
+      },
       { line: 4, severity: 'error', message: 'task "3.1" has no parent task "3"' },
     ]);
     expect(checkTaskGraph('- [ ] A.1 Invalid ID')).toEqual([
-      { line: 1, severity: 'error', message: 'malformed task ID "A.1"; expected dot-separated numeric segments' },
+      {
+        line: 1,
+        severity: 'error',
+        message: 'malformed task ID "A.1"; expected dot-separated numeric segments with an optional alphabetic suffix',
+      },
     ]);
     expect(checkTaskGraph([
       '- [ ] 1.a Invalid ID',
       '  - _Depends: 99_',
     ].join('\n'))).toEqual([
-      { line: 1, severity: 'error', message: 'malformed task ID "1.a"; expected dot-separated numeric segments' },
+      {
+        line: 1,
+        severity: 'error',
+        message: 'malformed task ID "1.a"; expected dot-separated numeric segments with an optional alphabetic suffix',
+      },
     ]);
   });
 
@@ -142,6 +186,36 @@ describe('checkTaskGraph', () => {
     ].join('\n'))).toEqual([]);
   });
 
+  it('accepts Kiro task details and Requirements annotations under numbered headings', () => {
+    expect(checkTaskGraph([
+      '# Implementation Plan',
+      '## 1. Project foundation',
+      '- [x] 1.1 Create the application scaffold',
+      '  - Add the runtime and development dependencies.',
+      '  - _Requirements: 6.1, 6.2_',
+      '- [ ] 1.2 Configure the development environment',
+      '  - _Requirements: 6.3_',
+      '## 2. Core implementation',
+      '- [ ] 2.1 Implement the first service',
+      '  - _Requirements: 2.1-2.3_',
+    ].join('\n'))).toEqual([]);
+  });
+
+  it('reports numbered subtasks grouped only under a Phase heading as missing their parent task', () => {
+    expect(checkTaskGraph([
+      '# Implementation Plan',
+      '## Phase 1: Foundation',
+      '- [ ] 1.1 Create the application scaffold',
+      '- [ ] 1.2 Configure the environment',
+      '## Phase 2: Implementation',
+      '- [ ] 2.1 Implement the first service',
+    ].join('\n'))).toEqual([
+      { line: 3, severity: 'error', message: 'task "1.1" has no parent task "1"' },
+      { line: 4, severity: 'error', message: 'task "1.2" has no parent task "1"' },
+      { line: 6, severity: 'error', message: 'task "2.1" has no parent task "2"' },
+    ]);
+  });
+
   it('supports arbitrary numeric ID depth and resolves the immediate parent', () => {
     expect(checkTaskGraph([
       '## 1. Foundation',
@@ -155,6 +229,37 @@ describe('checkTaskGraph', () => {
         line: 6,
         severity: 'error',
         message: 'required task "2" cannot depend on optional task "1.1.1.1"',
+      },
+    ]);
+  });
+
+  it('accepts alphabetic suffix IDs as siblings, resolving parents at dot boundaries', () => {
+    expect(checkTaskGraph([
+      '- [ ]* 11. Parent',
+      '- [ ] 11.3 Existing task',
+      '- [ ] 11.3a Added sibling A',
+      '- [ ] 11.3b Added sibling B _Depends: 11.3a_',
+      '- [ ] 11.3c Added sibling C',
+      '- [ ] 11.3c.1 Nested child',
+      '- [ ] 12. Required task',
+      '  - _Depends: 11.3a_',
+    ].join('\n'))).toEqual([
+      {
+        line: 8,
+        severity: 'error',
+        message: 'required task "12" cannot depend on optional task "11.3a"',
+      },
+    ]);
+  });
+
+  it('requires the dotted parent of an alphabetic suffix ID, not its numeric prefix', () => {
+    expect(checkTaskGraph([
+      '- [ ] 11.3a Added sibling without parent',
+    ].join('\n'))).toEqual([
+      {
+        line: 1,
+        severity: 'error',
+        message: 'task "11.3a" has no parent task "11"',
       },
     ]);
   });

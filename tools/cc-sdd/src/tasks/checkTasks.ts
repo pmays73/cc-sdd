@@ -31,11 +31,13 @@ type Fence = {
   startLine: number;
 };
 
-const taskLinePattern = /^(\s*)[-*+]\s+\[([ xX])\](\*)?\s*(.*)$/;
-const validTaskIdPattern = /^\d+(?:\.\d+)*$/;
+const taskLinePattern = /^(\s*)[-*+]\s+\[([^\]\r\n])\](\*)?\s*(.*)$/u;
+const conventionalTaskStates = new Set([' ', 'x', 'o', '-']);
+const taskIdPattern = String.raw`\d+[a-z]*(?:\.\d+[a-z]*)*`;
+const validTaskIdPattern = new RegExp(`^${taskIdPattern}$`, 'i');
 const dependsAnnotationPattern = /_Depends\s*:\s*([^_\r\n]*)(_|$)/gi;
 const boundaryMarkerPattern = /_Boundary\s*:/gi;
-const taskHeadingPattern = /^#{1,6}\s+(\d+(?:\.\d+)*)\.(?:\s+|$)/;
+const taskHeadingPattern = new RegExp(`^#{1,6}\\s+(${taskIdPattern})\\.(?:\\s+|$)`, 'i');
 
 const findFencedCodeDelimiter = (line: string, lineNumber: number): Fence | undefined => {
   const match = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
@@ -47,6 +49,11 @@ const findFencedCodeDelimiter = (line: string, lineNumber: number): Fence | unde
   };
 };
 
+const getImmediateParentId = (id: string): string | undefined => {
+  const lastSeparator = id.lastIndexOf('.');
+  return lastSeparator < 0 ? undefined : id.slice(0, lastSeparator);
+};
+
 const isClosingFence = (line: string, fence: Fence): boolean => {
   const trimmed = line.trimStart();
   let markerCount = 0;
@@ -54,11 +61,16 @@ const isClosingFence = (line: string, fence: Fence): boolean => {
   return markerCount >= fence.length && trimmed.slice(markerCount).trim() === '';
 };
 
+const numberedTaskPattern = new RegExp(
+  `^(${taskIdPattern})(\\*)?(?:\\.(?=\\s|$|\\(P\\)))?(?:\\s*(\\(P\\))?)?(?:\\s+(.*)|$)`,
+  'i',
+);
+
 const parseTaskText = (
   text: string,
 ): { id?: string; optional: boolean; description: string; malformedId?: string } => {
   const trimmed = text.trim();
-  const numbered = trimmed.match(/^(\d+(?:\.\d+)*)(\*)?(?:\.(?=\s|$|\(P\)))?(?:\s*(\(P\))?)?(?:\s+(.*)|$)/i);
+  const numbered = trimmed.match(numberedTaskPattern);
 
   if (numbered) {
     const id = numbered[1];
@@ -204,7 +216,14 @@ const analyzeTaskGraph = (contents: string): TaskGraphReport => {
     const taskMatch = line.match(taskLinePattern);
     if (taskMatch) {
       checkboxTaskCount += 1;
-      const [, indentation, , checkboxOptionalMarker, taskText] = taskMatch;
+      const [, indentation, checkboxState, checkboxOptionalMarker, taskText] = taskMatch;
+      if (!conventionalTaskStates.has(checkboxState.toLowerCase())) {
+        addDiagnostic(
+          lineNumber,
+          'warning',
+          `non-standard checkbox state ${JSON.stringify(checkboxState)}; accepted, but expected blank, x/X, o/O, or -`,
+        );
+      }
       const indent = indentation.replace(/\t/g, '  ').length;
       while (taskStack.length > 0 && taskStack[taskStack.length - 1].indent >= indent) taskStack.pop();
 
@@ -221,7 +240,7 @@ const analyzeTaskGraph = (contents: string): TaskGraphReport => {
         addDiagnostic(
           lineNumber,
           'error',
-          `malformed task ID "${parsed.malformedId}"; expected dot-separated numeric segments`,
+          `malformed task ID "${parsed.malformedId}"; expected dot-separated numeric segments with an optional alphabetic suffix`,
         );
         addTask({
           line: lineNumber,
@@ -283,9 +302,7 @@ const analyzeTaskGraph = (contents: string): TaskGraphReport => {
     while (current?.id && !visited.has(current.id)) {
       if (current.optional) return true;
       visited.add(current.id);
-      const segments: string[] = current.id.split('.');
-      const parentId: string | undefined =
-        segments.length > 1 ? segments.slice(0, -1).join('.') : undefined;
+      const parentId = getImmediateParentId(current.id);
       current = parentId ? firstTaskForId(parentId) : undefined;
     }
     return false;
@@ -293,12 +310,9 @@ const analyzeTaskGraph = (contents: string): TaskGraphReport => {
 
   for (const task of tasks) {
     if (task.id) {
-      const segments = task.id.split('.');
-      if (segments.length > 1) {
-        const parentId = segments.slice(0, -1).join('.');
-        if (!idCounts.has(parentId)) {
-          addDiagnostic(task.line, 'error', `task "${task.id}" has no parent task "${parentId}"`);
-        }
+      const parentId = getImmediateParentId(task.id);
+      if (parentId && !idCounts.has(parentId)) {
+        addDiagnostic(task.line, 'error', `task "${task.id}" has no parent task "${parentId}"`);
       }
     }
 
