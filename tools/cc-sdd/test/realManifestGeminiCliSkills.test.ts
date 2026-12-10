@@ -97,8 +97,9 @@ describe('real gemini-cli-skills manifest', () => {
     const geminiAgent = join(cwd, '.gemini/agents/spec-reviewer.md');
     expect(await exists(geminiAgent)).toBe(true);
     const geminiAgentText = await readFile(geminiAgent, 'utf8');
-    expect(geminiAgentText).toMatch(/^---\nname: spec-reviewer\n/);
-    expect(geminiAgentText).toContain('tools:\n  - read_file\n  - glob\n');
+    const geminiAgentLines = geminiAgentText.replace(/\r\n/g, '\n');
+    expect(geminiAgentLines).toMatch(/^---\nname: spec-reviewer\n/);
+    expect(geminiAgentLines).toContain('tools:\n  - read_file\n  - glob\n');
     expect(geminiAgentText).toContain('Use `glob` to find all spec files');
     expect(geminiAgentText).toContain('Use `read_file` to read each file found');
 
