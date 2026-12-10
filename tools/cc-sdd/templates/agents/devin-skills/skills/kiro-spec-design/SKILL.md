@@ -147,7 +147,7 @@ After all findings return, synthesize in main context before proceeding.
    - For TypeScript, never use `any`; prefer precise types and generics.
    - For dynamically typed languages, provide type hints/annotations where available (e.g., Python type hints) and validate inputs at boundaries.
    - Document public interfaces and contracts clearly to ensure cross-component type safety.
-- **Requirements Traceability IDs**: Use numeric requirement IDs only (e.g. "1.1", "1.2", "3.1", "3.3") exactly as defined in requirements.md. Do not invent new IDs or use alphabetic labels.
+- **Requirements Traceability IDs**: Preserve exact `REQ-*`, `AC-*`, `INV-*`, and `NFR-*` IDs in new-format specs; preserve numeric IDs in legacy specs. Do not invent aliases or renumber IDs.
 </instructions>
 
 ## Output Description
@@ -191,7 +191,7 @@ Provide brief summary in the language specified in spec.json:
 - **Proceed**: Continue with generation but note limitation in output
 
 **Invalid Requirement IDs**:
-  - **Stop Execution**: If requirements.md is missing numeric IDs or uses non-numeric headings (for example, "Requirement A"), stop and instruct the user to fix requirements.md before continuing.
+- **Stop Execution**: If `requirements.md` has missing or duplicate IDs, or a malformed legacy heading/reference (for example, `Requirement A`), stop and return to requirements generation. Preserve valid hierarchical IDs in new specs and numeric IDs in legacy specs exactly; do not invent aliases.
 
 **Spec Gap Found During Design Review**:
 - **Stop Execution**: Do not write a patched-over `design.md`

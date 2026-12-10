@@ -25,13 +25,15 @@ Requirements should clarify the feature boundary in user- or operator-observable
 
 - Every acceptance criterion must follow the EARS rules defined in `ears-format.md`.
 - Every requirement must be testable, observable, and specific enough that later design and validation can verify it.
-- Remove implementation details that belong in `design.md` rather than `requirements.md`.
-- Requirement headings must use numeric IDs only; do not mix numeric and alphabetic labels.
+- Keep implementation choices out of requirements. Name a public interface only when it is explicitly part of the required contract; put verification commands in verification notes.
+- Use `REQ-XX`, `AC-XX.Y`, `INV-XX`, and `NFR-XX` IDs for new specifications. Preserve existing numeric IDs in existing specifications and do not mix ID schemes within a document.
+- In existing specifications, preserve valid numeric IDs (including headings such as `Requirement 1`, `1. Overview`, and `2 Feature`) and numbered criterion references such as `1.1` and `1.2`. If headings or references are missing or malformed, propose a complete mapping and wait for approval before drafting or writing; do not silently renumber.
+- Every criterion must contain one independently verifiable outcome. Split multiple outcomes while preserving trigger logic, including compound `and`/`or` predicates.
 
 ## Structure and Quality Review
 
 - Group related behaviors into coherent requirement areas without duplicating the same obligation across multiple sections.
-- Make inclusion/exclusion boundaries explicit when the feature scope could otherwise be misread.
+- Use `Boundary Context` to make inclusion/exclusion boundaries explicit when the feature scope could otherwise be misread.
 - Keep boundary statements lightweight and observable: describe feature responsibility and adjacent expectations without prescribing components, layers, or internal ownership.
 - Ensure non-functional expectations remain user-observable or operator-observable; move technology choices and internal architecture detail out of requirements.
 - Normalize vague language such as "fast", "robust", or "secure" into concrete user-visible expectations whenever the source material supports it.
@@ -39,9 +41,33 @@ Requirements should clarify the feature boundary in user- or operator-observable
 ## Mechanical Checks
 
 Before applying judgment, verify these mechanically:
-- **Numeric IDs present**: Every requirement heading has a numeric ID (1, 1.1, 2, etc.). Scan the draft for headings without IDs.
-- **Acceptance criteria exist**: Every requirement has at least one EARS-format acceptance criterion. Scan for requirements with no "When/If/While/Where" acceptance statements.
+- **IDs present and unique**: New documents use unique hierarchical `INV-XX`, `REQ-XX`, `AC-XX.Y`, and `NFR-XX` IDs. Existing documents retain valid numeric IDs. Scan for missing, duplicate, or malformed IDs; for malformed legacy IDs, propose a mapping and wait for approval before drafting or writing.
+- **Acceptance criteria exist**: Every functional requirement has at least one EARS-format acceptance criterion beginning with `The`, `When`, `While`, `If`, or `Where` and using `shall`.
 - **No implementation language**: Scan for technology-specific terms (database names, framework names, API patterns) that belong in design, not requirements. Flag any found.
+- **Atomic outcomes**: Each `AC-XX.Y` has one independently verifiable outcome. Preserve compound conditions; do not split a trigger in a way that changes its boolean logic.
+- **Applicable unhappy paths**: For each happy-path trigger, check applicable invalid-input, empty-state, unauthorized, and dependency-failure cases. Ensure each applicable response is specified by an `IF ... THEN` criterion or a referenced `INV-XX`; do not add inapplicable scenarios.
+- **Required sections**: Check Introduction, Ubiquitous Language (Glossary), Global Invariants, Functional Requirements, Non-Functional Requirements, and Assumptions & External Dependencies. When scope needs clarification, check `Boundary Context` includes In scope, Out of scope, and Adjacent expectations.
+
+## Ambiguity & Simplicity Gate
+
+Before drafting, assess the feature intent from `brief.md`, the initialized `requirements.md`, and the user's answers across:
+
+1. Actors and permissions
+2. Boundaries and quotas
+3. Failure and recovery modes
+4. Out-of-scope limits
+
+Count only applicable dimensions that remain unspecified after reading all available context; do not treat an explicitly inapplicable dimension as missing. If two or more dimensions are unspecified and the user has not explicitly asked to skip questions or authorized stated defaults, stop before drafting. Ask 3–5 concise numbered questions with proposed defaults in brackets and wait. Also stop for a single unresolved ambiguity when its answer would materially change the feature contract. A clarification stop must not write or replace `requirements.md`, change `spec.json`, or mark requirements generated. `--auto` and `-y` alone do not authorize assumptions.
+
+## Pre-Write Self-Audit
+
+Before writing `requirements.md` or updating `spec.json`, verify:
+
+- [ ] **Simplicity:** Speculative behavior and unrequested configurability are removed or explicitly listed as out of scope in `Boundary Context`.
+- [ ] **Black-box:** Internal architecture and implementation choices are absent; public interfaces appear only when contractually required; verification commands are outside requirements.
+- [ ] **Atomicity & EARS:** Every `AC-XX.Y` is a single EARS sentence with one independently verifiable outcome and a `shall` response. Compound trigger logic is preserved.
+- [ ] **DRY via invariants:** Repeated cross-cutting rules are consolidated under `Global Invariants (INV-XX)` and referenced by ID.
+- [ ] **Unhappy-path parity:** Every applicable failure/edge case is covered by an `IF ... THEN` criterion or a referenced `INV-XX`; no failure scenario is invented solely for checklist coverage.
 
 ## Review Loop
 

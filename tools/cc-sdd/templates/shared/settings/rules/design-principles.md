@@ -86,9 +86,9 @@
 
 ### Requirement IDs
 - Reference requirements as `2.1, 2.3` without prefixes (no “Requirement 2.1”).
-- All requirements MUST have numeric IDs. If a requirement lacks a numeric ID, stop and fix `requirements.md` before continuing.
-- Use `N.M`-style numeric IDs where `N` is the top-level requirement number from requirements.md (for example, Requirement 1 → 1.1, 1.2; Requirement 2 → 2.1, 2.2).
-- Every component, task, and traceability row must reference the same canonical numeric ID.
+- All requirements MUST have unique traceability IDs. New-format specs use `INV-*`, `REQ-*`, `AC-*`, and `NFR-*`; preserve numeric IDs in existing specs. If an ID is missing or ambiguous, stop and fix `requirements.md` before continuing.
+- Preserve the exact requirement and acceptance-criterion IDs from `requirements.md` in all design traceability links. Do not invent aliases or renumber existing IDs.
+- Every component, task, and traceability row must reference the exact requirement ID defined in `requirements.md` (hierarchical IDs in new-format specs; numeric IDs in legacy specs).
 
 ### Technology Stack
 - Include ONLY layers impacted by this feature (frontend, backend, data, messaging, infra).

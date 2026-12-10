@@ -47,3 +47,10 @@ Keep EARS trigger keywords and fixed phrases in English (`When`, `If`, `While`, 
 - Requirements must be testable, verifiable, and describe a single behavior.
 - Use objective language: "shall" for mandatory behavior, "should" for recommendations; avoid ambiguous terms.
 - Follow EARS syntax: [condition], the [system] shall [response/action].
+
+## Strict Quality Guardrails
+
+- **Zero Implementation Leakage**: Keep databases, frameworks, libraries, internal data structures, and implementation choices out of `requirements.md`, even when `.kiro/steering/tech.md` names them. A public interface may be named only when it is explicitly part of the required contract. Keep verification commands in verification notes.
+- **Simplicity Filter**: Reject unrequested configuration flags, multi-role hierarchies, and speculative edge features that do not directly serve the core user outcome.
+- **No Wall-of-Text Criteria**: Every `AC-XX.Y` is one EARS sentence with one independently verifiable outcome. Split multiple observable outcomes into separate criteria while preserving compound trigger logic; do not mechanically split `and` or `or` in a trigger.
+- **Unhappy-Path Parity**: For each happy-path `WHEN`, identify applicable invalid-input, empty-state, authorization, and dependency-failure cases. Cover applicable cases with `IF ... THEN` criteria or reference an `INV-XX` that already specifies the behavior. Do not invent failure scenarios merely to satisfy a checklist.

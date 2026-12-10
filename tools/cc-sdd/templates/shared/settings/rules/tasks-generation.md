@@ -84,8 +84,8 @@ Focus on capabilities and outcomes, not code structure.
 ### 7. Requirements Mapping
 
 **End each task detail section with**:
-- `_Requirements: X.X, Y.Y_` listing **only numeric requirement IDs** (comma-separated). Never append descriptive text, parentheses, translations, or free-form labels.
-- For cross-cutting requirements, list every relevant requirement ID. All requirements MUST have numeric IDs in requirements.md. If an ID is missing, stop and correct requirements.md before generating tasks.
+- `_Requirements: REQ-01, AC-01.1, INV-01_` listing exact requirement IDs from `requirements.md` (comma-separated). Never append descriptive text, translations, or free-form labels to an ID.
+- For cross-cutting requirements, list every relevant requirement ID. Preserve new hierarchical IDs and legacy numeric IDs exactly. If IDs are missing, duplicated, or malformed for their scheme, stop and return to requirements generation; do not invent aliases or renumber.
 - Reference components/interfaces from design.md when helpful (e.g., `_Contracts: AuthService API`)
 
 ### 7.5 Observable Completion
@@ -217,6 +217,6 @@ Before writing `tasks.md`, review the draft task plan and repair local issues un
 - If gaps found: Return to requirements or design phase
 - No requirement should be left without corresponding tasks
 
-Use `N.M`-style numeric requirement IDs where `N` is the top-level requirement number from requirements.md (for example, Requirement 1 → 1.1, 1.2; Requirement 2 → 2.1, 2.2), and `M` is a local index within that requirement group.
+Use the exact requirement IDs defined by `requirements.md` in task traceability annotations. Task identifiers remain numeric and are distinct from requirement IDs.
 
 Document any intentionally deferred requirements with rationale.

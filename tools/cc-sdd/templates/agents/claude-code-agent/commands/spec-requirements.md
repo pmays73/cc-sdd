@@ -33,9 +33,14 @@ Spec directory: {{KIRO_DIR}}/specs/$1/
 File patterns to read:
 - {{KIRO_DIR}}/specs/$1/spec.json
 - {{KIRO_DIR}}/specs/$1/requirements.md
+- {{KIRO_DIR}}/specs/$1/brief.md (if present)
 - {{KIRO_DIR}}/steering/*.md
 - {{KIRO_DIR}}/settings/rules/ears-format.md
+- {{KIRO_DIR}}/settings/rules/requirements-review-gate.md
 - {{KIRO_DIR}}/settings/templates/specs/requirements.md
+- {{KIRO_DIR}}/steering/spec-tenets.md
+
+Before generation, apply the Ambiguity & Simplicity Gate in `requirements-review-gate.md`. If clarification is required, ask the questions and report `BLOCKED: CLARIFICATION_REQUIRED`; do not write either spec file or update metadata. After drafting, perform the five-point Pre-Write Self-Audit before saving.
 
 Mode: generate
 """

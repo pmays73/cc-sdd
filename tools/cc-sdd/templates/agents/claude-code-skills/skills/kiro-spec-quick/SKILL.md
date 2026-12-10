@@ -13,11 +13,11 @@ argument-hint: <project-description> [--auto]
 **If `--auto` flag is present in `$ARGUMENTS`, you are in AUTOMATIC MODE.**
 
 In Automatic Mode:
-- Execute ALL 4 phases in a continuous loop without stopping
+- Execute ALL 4 phases in a continuous loop without stopping unless a phase errors or requirements generation reports `BLOCKED: CLARIFICATION_REQUIRED`
 - Display progress after each phase (e.g., "Phase 1/4 complete: spec initialized")
 - IGNORE any "Next Step" messages from Phase 2-4 (they are for standalone usage)
 - After Phase 4, run the final sanity review before exiting
-- Stop ONLY after the sanity review completes or if error occurs
+- Stop ONLY after the sanity review completes, on an error, or on `BLOCKED: CLARIFICATION_REQUIRED`
 
 ---
 
@@ -107,6 +107,8 @@ Execute these 4 phases in order:
 Invoke `/kiro-spec-requirements {feature-name}` via the Skill tool.
 
 Wait for completion. IGNORE any "Next Step" message (it is for standalone usage).
+
+If requirements generation reports `BLOCKED: CLARIFICATION_REQUIRED`, stop this feature's quick workflow in both modes. Present its questions to the user and do not continue to design or tasks until the user answers and requirements generation is re-run.
 
 **Output Progress**: "Phase 2/4 complete: Requirements generated"
 

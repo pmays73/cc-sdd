@@ -20,11 +20,11 @@ argument-hint: <project-description> [--auto]
 **If `--auto` flag is present in `$ARGUMENTS`, you are in AUTOMATIC MODE.**
 
 In Automatic Mode:
-- Execute ALL 4 phases in a continuous loop without stopping
+- Execute ALL 4 phases in a continuous loop without stopping unless a phase errors or requirements generation reports `BLOCKED: CLARIFICATION_REQUIRED`
 - Use TodoWrite to track progress (4 tasks: init, requirements, design, tasks)
 - Each phase completion updates TodoWrite and continues immediately
 - IGNORE any "Next Step" messages from Phase 2-4 (they are for standalone usage)
-- Stop ONLY after Phase 4 completes or if error occurs
+- Stop after Phase 4 completes, on an error, or on `BLOCKED: CLARIFICATION_REQUIRED`
 
 **Progress tracking with TodoWrite**:
 - Phase 1 complete = 1/4 tasks done → Continue to Phase 2
@@ -134,6 +134,8 @@ Execute these 4 phases in order:
 ```
 
 Wait for completion. Subagent will return with "次のステップ" message.
+
+If requirements generation reports `BLOCKED: CLARIFICATION_REQUIRED`, stop the entire quick workflow for this feature. Present its questions to the user and do not continue to design or tasks until the user answers and requirements generation is re-run.
 
 **IMPORTANT**: In Automatic Mode, IGNORE the "次のステップ" message. It is for standalone usage.
 

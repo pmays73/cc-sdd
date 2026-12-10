@@ -87,7 +87,7 @@ If multi-agent capability is available, for each task (one at a time):
 - Construct a prompt by combining the template with task-specific context:
   - Task description and boundary scope
   - Paths to spec files: requirements.md, design.md, tasks.md
-  - Exact requirement and design section numbers this task must satisfy (using source numbering, NOT invented `REQ-*` aliases)
+  - Exact requirement IDs and design section numbers this task must satisfy; preserve IDs and do NOT invent aliases
   - Task-relevant steering context and parent-discovered validation commands (tests/build/smoke as relevant)
   - Selected skill/playbook paths and concise task-relevant guidance, including required checks; inline necessary guidance when the worker cannot access those paths
   - Whether the task is behavioral (Feature Flag Protocol) or non-behavioral

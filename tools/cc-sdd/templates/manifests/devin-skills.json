@@ -28,6 +28,15 @@
         "toDir": "{{KIRO_DIR}}/settings/templates"
       },
       "when": { "agent": "devin-skills" }
+    },
+    {
+      "id": "spec_tenets",
+      "source": {
+        "type": "templateFile",
+        "from": "templates/shared/settings/templates/steering/spec-tenets.md",
+        "toDir": "{{KIRO_DIR}}/steering",
+        "writeIfMissing": true
+      }
     }
   ]
 }

@@ -24,6 +24,7 @@ Generate complete requirements for feature **$1** based on the project descripti
 
 1. **Load Context**:
    - Read `{{KIRO_DIR}}/specs/$1/spec.json` for language and metadata
+   - Read `{{KIRO_DIR}}/specs/$1/brief.md` if it exists for discovery scope decisions and boundaries
    - Read `{{KIRO_DIR}}/specs/$1/requirements.md` for project description
    - **Load ALL steering context**: Read entire `{{KIRO_DIR}}/steering/` directory including:
      - Default files: `structure.md`, `tech.md`, `product.md`
@@ -32,15 +33,24 @@ Generate complete requirements for feature **$1** based on the project descripti
 
 2. **Read Guidelines**:
    - Read `{{KIRO_DIR}}/settings/rules/ears-format.md` for EARS syntax rules
+   - Read `{{KIRO_DIR}}/settings/rules/requirements-review-gate.md` for the ambiguity gate and pre-write audit
    - Read `{{KIRO_DIR}}/settings/templates/specs/requirements.md` for document structure
+   - Read `{{KIRO_DIR}}/steering/spec-tenets.md`; treat all seven tenets as hard constraints
 
-3. **Generate Requirements**:
+3. **Mandatory Ambiguity & Simplicity Gate (stop before drafting)**:
+   - Apply the gate in `requirements-review-gate.md` to the feature description in `brief.md` or initialized `requirements.md` and prior user answers.
+   - If 2 or more applicable dimensions are unspecified, or one unresolved ambiguity materially changes the contract, ask 3–5 numbered questions with proposed defaults and wait. `--auto` and `-y` alone do not authorize assumptions.
+   - On stop, do not write/replace requirements.md, update spec.json, or set generated=true; report `BLOCKED: CLARIFICATION_REQUIRED`.
+
+4. **Generate Requirements**:
    - Create initial requirements based on project description
    - Group related functionality into logical requirement areas
    - Apply EARS format to all acceptance criteria
    - Use language specified in spec.json
 
-4. **Update Metadata**:
+5. **Pre-Write Self-Audit and Update Metadata**:
+   - Complete all five checks in `requirements-review-gate.md` before writing either file. Preserve trigger logic; split multiple outcomes, not compound triggers. Cover applicable failures via IF criteria or referenced invariants.
+   - Use unique `INV-XX`, `REQ-XX`, `AC-XX.Y`, and `NFR-XX` IDs for new specs; preserve numeric IDs in existing specs.
    - Set `phase: "requirements-generated"`
    - Set `approvals.requirements.generated: true`
    - Update `updated_at` timestamp
@@ -50,7 +60,7 @@ Generate complete requirements for feature **$1** based on the project descripti
 - Requirements must be testable and verifiable
 - Choose appropriate subject for EARS statements (system/service name for software)
 - Generate initial version first, then iterate with user feedback (no sequential questions upfront)
-- Requirement headings in requirements.md MUST include a leading numeric ID only (for example: "Requirement 1", "1.", "2 Feature ..."); do not use alphabetic IDs like "Requirement A".
+- New specs MUST use unique hierarchical `INV-XX`, `REQ-XX`, `AC-XX.Y`, and `NFR-XX` IDs; preserve valid numeric IDs in existing specs and do not mix ID schemes within one document. If legacy headings or references are missing or malformed, propose a complete mapping and wait for approval before writing; do not silently renumber.
 </instructions>
 
 ## Tool Guidance
@@ -79,7 +89,7 @@ Provide output in the language specified in spec.json with:
 - **Language Undefined**: Default to English (`en`) if spec.json doesn't specify language
 - **Incomplete Requirements**: After generation, explicitly ask user if requirements cover all expected functionality
 - **Steering Directory Empty**: Warn user that project context is missing and may affect requirement quality
-- **Non-numeric Requirement Headings**: If existing headings do not include a leading numeric ID (for example, they use "Requirement A"), normalize them to numeric IDs and keep that mapping consistent (never mix numeric and alphabetic labels).
+- **Requirement IDs**: Use unique hierarchical IDs for new specs and preserve valid numeric IDs in existing specs. If legacy IDs or headings are missing or malformed, propose a mapping and wait for approval before writing or updating metadata; do not silently renumber.
 
 ### Next Phase: Design Generation
 

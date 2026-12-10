@@ -37,6 +37,35 @@ describe('plan executor', () => {
     expect(await fileContent(out)).toMatch(/Agent: claude-code-skills/);
   });
 
+  it('preserves write-if-missing template files even when overwrite is forced', async () => {
+    const templatesRoot = await mkTmp();
+    const cwd = await mkTmp();
+    const tpl = join(templatesRoot, 'spec-tenets.md');
+    const out = join(cwd, '.kiro/steering/spec-tenets.md');
+    await writeFile(tpl, 'Default tenets', 'utf8');
+    await mkdir(dirname(out), { recursive: true });
+    await writeFile(out, 'User-customized tenets', 'utf8');
+
+    const items: ProcessedArtifact[] = [
+      {
+        id: 'spec_tenets',
+        source: {
+          type: 'templateFile',
+          from: 'spec-tenets.md',
+          toDir: '.kiro/steering',
+          outFile: 'spec-tenets.md',
+          writeIfMissing: true,
+        },
+      },
+    ];
+    const resolved = mergeConfigAndArgs(parseArgs(['--overwrite', 'force']), {}, runtimeDarwin);
+    const res = await executeProcessedArtifacts(items, resolved, { cwd, templatesRoot });
+
+    expect(res.written).toBe(0);
+    expect(res.skipped).toBe(1);
+    expect(await fileContent(out)).toBe('User-customized tenets');
+  });
+
   it('writes templateFile JSON with placeholders and pretty format', async () => {
     const templatesRoot = await mkTmp();
     const cwd = await mkTmp();
