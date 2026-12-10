@@ -149,7 +149,33 @@ npx cc-sdd@latest --dry-run --backup
 
 # Custom specs directory
 npx cc-sdd@latest --kiro-dir docs
+
+# Check task IDs and explicit dependencies in a spec task plan (read-only)
+npx cc-sdd check-tasks .kiro/specs/my-feature/tasks.md
 ```
+
+`check-tasks` accepts Kiro and cc-sdd task lists with numbered checkbox tasks,
+including dot-separated IDs at any depth, an optional single-letter suffix on
+numeric segments (for example `11.3a`, which remains a sibling of `11.3` under
+parent `11`), and numbered parent headings. Suffixed IDs are compared
+case-insensitively, so `11.3A` and `11.3a` refer to the same task. It validates
+task IDs, immediate parent declarations, and explicit `_Depends:` references
+(including cycles). A dependency may point to a task declared later in the file;
+the graph is validated independently of presentation order. Dependency annotations
+in fenced examples and notes outside task bodies are ignored. Kiro task lists
+without explicit dependency annotations are still checked structurally; the
+command reports that no explicit dependency edges were found.
+
+An optional test task may use either `- [ ]* 7.9 ...` or `- [ ] 7.9* ...`.
+Missing `_Boundary:` annotations on `(P)` tasks and overlapping boundaries
+between parallel tasks produce advisory warnings; they do not fail the check.
+Any single-grapheme checkbox state is accepted, including multi-code-point emoji.
+Blank, `x`/`X`, `o`/`O`, and `-` are recognized conventions; other states produce
+an advisory warning but the task and its metadata are still checked. The checker
+does not assign completion semantics to checkbox states; other workflows may
+interpret only their documented markers.
+Malformed task IDs, unresolved dependencies, cycles, and required tasks that
+depend on optional tasks are errors and produce exit status 1.
 
 ## Customization
 

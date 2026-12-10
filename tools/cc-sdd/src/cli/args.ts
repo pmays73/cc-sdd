@@ -5,6 +5,9 @@ import { supportedLanguages, type SupportedLanguage } from '../constants/languag
 export type OverwritePolicy = 'prompt' | 'skip' | 'force';
 
 export type ParsedArgs = {
+  command?: 'check-tasks';
+  commandHelp?: boolean;
+  taskFile?: string;
   agent?: AgentType;
   lang?: SupportedLanguage;
   os?: 'auto' | OSType;
@@ -46,6 +49,20 @@ const isEnum = <T extends string>(val: string, allowed: readonly T[]): val is T 
   (allowed as readonly T[]).includes(val as T);
 
 export const parseArgs = (argv: string[]): ParsedArgs => {
+  if (argv[0] === 'check-tasks') {
+    if (argv.length === 2 && (argv[1] === '--help' || argv[1] === '-h')) {
+      return { command: 'check-tasks', commandHelp: true };
+    }
+    const taskFile = argv[1];
+    if (!taskFile || taskFile.startsWith('-')) {
+      throw new Error('check-tasks requires a tasks.md file path');
+    }
+    if (argv.length > 2) {
+      throw new Error(`Unexpected check-tasks argument: ${argv[2]}`);
+    }
+    return { command: 'check-tasks', taskFile };
+  }
+
   const out: ParsedArgs = {};
   let i = 0;
 
