@@ -15,7 +15,7 @@ export type ManifestArtifact =
     }
   | {
       id: string;
-      source: { type: 'templateFile'; from: string; toDir: string; rename?: string };
+      source: { type: 'templateFile'; from: string; toDir: string; rename?: string; writeIfMissing?: boolean };
       when?: { agent?: AgentType | AgentType[]; os?: OSType | OSType[] };
     }
   | {
@@ -31,7 +31,7 @@ export type ProcessedArtifact =
     }
   | {
       id: string;
-      source: { type: 'templateFile'; from: string; toDir: string; outFile: string };
+      source: { type: 'templateFile'; from: string; toDir: string; outFile: string; writeIfMissing?: boolean };
     }
   | {
       id: string;
@@ -86,7 +86,16 @@ export const processManifest = (
       const from = applyPlaceholders(art.source.from, agent, ctx);
       const toDir = applyPlaceholders(art.source.toDir, agent, ctx);
       const outFile = deriveOutFile(from, art.source.rename, agent, ctx);
-      out.push({ id: art.id, source: { type: 'templateFile', from, toDir, outFile } });
+      out.push({
+        id: art.id,
+        source: {
+          type: 'templateFile',
+          from,
+          toDir,
+          outFile,
+          ...(art.source.writeIfMissing ? { writeIfMissing: true } : {}),
+        },
+      });
       continue;
     }
 

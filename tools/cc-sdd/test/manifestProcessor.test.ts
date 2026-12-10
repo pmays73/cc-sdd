@@ -73,6 +73,7 @@ describe('processManifest', () => {
             from: 'templates/docs/README.tpl.md',
             toDir: '{{AGENT_DIR}}',
             rename: '{{AGENT_DOC}}',
+            writeIfMissing: true,
           },
           when: { agent: 'claude-code' as AgentType },
         },
@@ -87,6 +88,7 @@ describe('processManifest', () => {
     expect(art.source.from).toBe('templates/docs/README.tpl.md');
     expect(art.source.toDir).toBe('.claude');
     expect(art.source.outFile).toBe('CLAUDE.md');
+    expect(art.source.writeIfMissing).toBe(true);
   });
 
   it('derives output filename from .tpl.md/.tpl.json when rename is missing', () => {

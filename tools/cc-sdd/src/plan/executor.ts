@@ -105,6 +105,8 @@ const resolveAction = async (
   resolved: ResolvedConfig,
   opts: ExecOptions,
 ): Promise<'write' | 'skip' | 'append'> => {
+  if (exists && op.writeIfMissing) return 'skip';
+
   const categoryPolicy = resolveCategoryPolicy(op.category, opts.categoryPolicies);
   const effective = resolved.effectiveOverwrite;
 

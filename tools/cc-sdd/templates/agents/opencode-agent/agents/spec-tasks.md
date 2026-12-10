@@ -61,7 +61,7 @@ Generate implementation tasks for the feature based on approved requirements and
 
 **Generate task list following all rules**:
 - Use language specified in spec.json
-- Map all requirements to tasks and list numeric requirement IDs only (comma-separated) without descriptive suffixes, parentheses, translations, or free-form labels
+- Map all requirements to tasks and preserve exact requirement IDs from `requirements.md`, including `REQ-*`, `AC-*`, `INV-*`, and `NFR-*` in new specs and numeric IDs in legacy specs.
 - Ensure all design components included
 - Verify task progression is logical and incremental
 - Apply `(P)` markers to tasks that satisfy parallel criteria when `!sequential`
@@ -131,7 +131,7 @@ Provide brief summary in the language specified in spec.json:
 - **User Message**: "Template or rules files missing in `{{KIRO_DIR}}/settings/`"
 - **Fallback**: Use inline basic structure with warning
 - **Suggested Action**: "Check repository setup or restore template files"
-- **Missing Numeric Requirement IDs**:
-  - **Stop Execution**: All requirements in requirements.md MUST have numeric IDs. If any requirement lacks a numeric ID, stop and request that requirements.md be fixed before generating tasks.
+- **Invalid Requirement IDs**:
+  - **Stop Execution**: If requirements lack unique IDs for their format, stop and return to requirements generation. Preserve hierarchical IDs in new specs and numeric IDs in legacy specs exactly; for malformed legacy IDs, wait for an approved mapping. Do not invent aliases or renumber.
 
 **Note**: You execute tasks autonomously. Return final report only when complete.

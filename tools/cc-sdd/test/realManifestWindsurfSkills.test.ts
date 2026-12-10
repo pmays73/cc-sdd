@@ -112,7 +112,7 @@ describe('real windsurf-skills manifest', () => {
     expect(skillValidateImplText).toContain('feature-level integration');
     expect(skillValidateImplText).toContain('Cross-Task Integration');
     expect(skillValidateImplText).toContain('Requirements Coverage Gaps');
-    expect(skillValidateImplText).toContain('do NOT invent `REQ-*` aliases');
+    expect(skillValidateImplText).toContain('Preserve the exact requirement IDs from `requirements.md`');
     expect(skillValidateImplText).toContain('Core steering context: `product.md`, `tech.md`, `structure.md`');
     expect(skillValidateImplText).toContain('MANUAL_VERIFY_REQUIRED');
     expect(skillValidateImplText).toContain('Does NOT Do');

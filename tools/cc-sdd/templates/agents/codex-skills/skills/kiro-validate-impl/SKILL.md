@@ -117,7 +117,7 @@ For each detected feature:
 - Map every requirement section to at least one completed task
 - Identify requirements that no single task fully covers (cross-cutting requirements)
 - Identify requirements partially covered by multiple tasks but not fully by any
-- Use the original section numbering from `requirements.md`; do NOT invent `REQ-*` aliases
+- Preserve the exact requirement IDs from `requirements.md`, including `REQ-*`, `AC-*`, `INV-*`, and `NFR-*` in new specs or numeric IDs in legacy specs; do NOT invent aliases.
 
 **G. Design End-to-End Alignment**
 - Verify the overall component graph matches design.md

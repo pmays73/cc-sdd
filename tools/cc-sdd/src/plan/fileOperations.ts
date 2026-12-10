@@ -17,6 +17,7 @@ export type FileOperation = {
   destAbs: string;
   relTarget: string;
   sourceMode: SourceMode;
+  writeIfMissing?: boolean;
   render: () => Promise<string | Buffer>;
   category: InstallCategory;
 };
@@ -126,6 +127,7 @@ export const buildFileOperations = async (
         destAbs,
         relTarget,
         sourceMode: mode === 'json' ? 'template-json' : 'template-text',
+        ...(art.source.writeIfMissing ? { writeIfMissing: true } : {}),
         category,
         render: async () => {
           const loadTemplate = async (): Promise<string> => {

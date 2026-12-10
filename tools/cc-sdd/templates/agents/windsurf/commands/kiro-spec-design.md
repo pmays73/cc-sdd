@@ -112,7 +112,7 @@ Generate technical design document for feature **$1** based on approved requirem
 - **Steering Alignment**: Respect existing architecture patterns from steering context
 - **Template Adherence**: Follow specs/design.md template structure and generation instructions strictly
 - **Design Focus**: Architecture and interfaces ONLY, no implementation code
-- **Requirements Traceability IDs**: Use numeric requirement IDs only (e.g. "1.1", "1.2", "3.1", "3.3") exactly as defined in requirements.md. Do not invent new IDs or use alphabetic labels.
+- **Requirements Traceability IDs**: Preserve exact `REQ-*`, `AC-*`, `INV-*`, and `NFR-*` IDs in new-format specs; preserve numeric IDs in legacy specs. Do not invent aliases or renumber IDs.
 
 ### Language Reminder
 - Markdown prompt content must remain in English, even when spec.json requests another language for design output. The generated design.md and research.md should use the spec language.
@@ -166,7 +166,7 @@ Provide brief summary in the language specified in spec.json:
 - **Default**: Use full discovery process (`{{KIRO_DIR}}/settings/rules/design-discovery-full.md`)
 - **Rationale**: Better to over-research than miss critical context
 - **Invalid Requirement IDs**:
-  - **Stop Execution**: If requirements.md is missing numeric IDs or uses non-numeric headings (for example, "Requirement A"), stop and instruct the user to fix requirements.md before continuing.
+  - **Stop Execution**: If `requirements.md` has missing or duplicate IDs, or a malformed legacy heading/reference (for example, `Requirement A`), stop and return to requirements generation. Preserve valid hierarchical IDs in new specs and numeric IDs in legacy specs exactly; do not invent aliases.
 
 ### Next Phase: Task Generation
 

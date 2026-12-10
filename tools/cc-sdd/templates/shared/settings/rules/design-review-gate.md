@@ -4,7 +4,7 @@ Before writing `design.md`, review the draft design and repair local issues unti
 
 ## Requirements Coverage Review
 
-- Every numeric requirement ID from `requirements.md` must appear in the design traceability mapping and be backed by one or more concrete components, contracts, flows, data models, or operational decisions.
+- Every requirement ID from `requirements.md` must appear unchanged in the design traceability mapping and be backed by one or more concrete components, contracts, flows, data models, or operational decisions.
 - Every requirement that introduces an external dependency, integration point, runtime prerequisite, migration concern, observability need, security constraint, or performance target must be reflected explicitly in `design.md`.
 - If coverage is missing because the design draft is incomplete, repair the draft and review again.
 - If coverage cannot be completed cleanly because requirements are ambiguous, contradictory, or underspecified, stop and return to the requirements phase instead of inventing design detail.
@@ -36,7 +36,7 @@ Before writing `design.md`, review the draft design and repair local issues unti
 ## Mechanical Checks
 
 Before applying judgment, verify these mechanically:
-- **Requirements traceability**: Extract all numeric requirement IDs from `requirements.md`. Scan the design draft for each ID. Report any IDs not found in the design.
+- **Requirements traceability**: Extract each `REQ-*`, `AC-*`, `INV-*`, and `NFR-*` ID from new-format `requirements.md` files, or each numeric requirement ID from legacy files. Scan the design draft for each exact ID and report any missing references.
 - **Boundary section populated**: `Boundary Commitments`, `Out of Boundary`, `Allowed Dependencies`, and `Revalidation Triggers` must not be empty or placeholder-only.
 - **File Structure Plan populated**: The File Structure Plan section must contain concrete file paths (not just "TBD" or empty). Scan for placeholder text in that section.
 - **Boundary ↔ file structure alignment**: The File Structure Plan must reflect the stated responsibility boundary. If files imply broader ownership than the boundary section claims, report a mismatch.
