@@ -1,7 +1,7 @@
+import { makeTempDir } from './tempDir';
 import { describe, it, expect } from 'vitest';
 import { runCli } from '../src/index';
-import { mkdtemp, readFile, stat } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const runtime = { platform: 'darwin' } as const;
@@ -24,7 +24,7 @@ const makeIO = () => {
   };
 };
 
-const mkTmp = async () => mkdtemp(join(tmpdir(), 'ccsdd-real-manifest-ghcopilot-'));
+const mkTmp = async (onTestFinished: Parameters<typeof makeTempDir>[1]) => makeTempDir('ccsdd-real-manifest-ghcopilot-', onTestFinished);
 const exists = async (p: string) => {
   try {
     await stat(p);
@@ -55,8 +55,8 @@ describe('real github-copilot manifest', () => {
     expect(out).toContain('[templateDir] settings_common: templates/shared/settings -> .kiro/settings');
   });
 
-  it('apply writes AGENTS.md, prompts, and shared settings', async () => {
-    const cwd = await mkTmp();
+  it('apply writes AGENTS.md, prompts, and shared settings', async ({ onTestFinished }) => {
+    const cwd = await mkTmp(onTestFinished);
     const ctx = makeIO();
     const code = await runCli(
       ['--lang', 'en', '--agent', 'github-copilot', '--manifest', manifestPath, '--overwrite=force'],

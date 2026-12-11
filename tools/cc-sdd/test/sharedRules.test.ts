@@ -1,12 +1,12 @@
+import { makeTempDir } from './tempDir';
 import { buildSharedRuleOperations, parseSharedRules } from '../src/plan/sharedRules';
 import { describe, it, expect } from 'vitest';
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { tmpdir } from 'node:os';
 import { parseArgs } from '../src/cli/args.js';
 import { mergeConfigAndArgs } from '../src/cli/config.js';
 const runtimeDarwin = { platform: 'darwin' } as const;
-const mkTmp = async () => mkdtemp(join(tmpdir(), 'ccsdd-shared-rules-'));
+const mkTmp = async (onTestFinished: Parameters<typeof makeTempDir>[1]) => makeTempDir('ccsdd-shared-rules-', onTestFinished);
 
 describe('parseSharedRules', () => {
   it('parses comma-separated shared-rules from metadata', () => {
@@ -106,9 +106,9 @@ metadata:
 });
 
 describe('buildSharedRuleOperations', () => {
-  it('rejects path traversal in shared rule names', async () => {
-    const templatesRoot = await mkTmp();
-    const cwd = await mkTmp();
+  it('rejects path traversal in shared rule names', async ({ onTestFinished }) => {
+    const templatesRoot = await mkTmp(onTestFinished);
+    const cwd = await mkTmp(onTestFinished);
     await mkdir(join(templatesRoot, 'templates/shared/settings/rules'), { recursive: true });
     await writeFile(join(templatesRoot, 'templates/shared/settings/rules/design.md'), 'rule', 'utf8');
 

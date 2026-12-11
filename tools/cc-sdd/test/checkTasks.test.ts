@@ -1,5 +1,5 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { makeTempDir } from './tempDir';
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -533,7 +533,7 @@ describe('check-tasks CLI', () => {
     expect(ctx.logs.join('\n')).toMatch(/Task check passed/);
   });
 
-  it('prints diagnostics with file and line and returns a failing exit code', async () => {
+  it('prints diagnostics with file and line and returns a failing exit code', async ({ onTestFinished }) => {
     const ctx = makeIO();
     const file = fixture('cc-sdd-tasks.md');
     const code = await runTaskGraphCheck(file, ctx.io);
@@ -541,7 +541,7 @@ describe('check-tasks CLI', () => {
     expect(code).toBe(0);
     expect(ctx.errors).toEqual([]);
 
-    const tempDirectory = await mkdtemp(path.join(tmpdir(), 'ccsdd-tasks-'));
+    const tempDirectory = await makeTempDir('ccsdd-tasks-', onTestFinished);
     const badFile = path.join(tempDirectory, 'invalid-tasks.md');
     const contents = [
       '- [ ] 1. Setup',
@@ -549,15 +549,11 @@ describe('check-tasks CLI', () => {
       '  - _Depends: 1.1_',
     ].join('\n');
     await writeFile(badFile, contents, 'utf8');
-    try {
-      const badContext = makeIO();
-      const badCode = await runCli(['check-tasks', badFile], runtime, badContext.io, {});
-      expect(badCode).toBe(1);
-      expect(badContext.errors.join('\n')).toMatch(/invalid-tasks\.md:3: error:/);
-      expect(badContext.errors.join('\n')).toMatch(/unknown task "1\.1"/);
-    } finally {
-      await rm(tempDirectory, { recursive: true, force: true });
-    }
+    const badContext = makeIO();
+    const badCode = await runCli(['check-tasks', badFile], runtime, badContext.io, {});
+    expect(badCode).toBe(1);
+    expect(badContext.errors.join('\n')).toMatch(/invalid-tasks\.md:3: error:/);
+    expect(badContext.errors.join('\n')).toMatch(/unknown task "1\.1"/);
   });
 
   it('shows command-specific help', async () => {
@@ -577,25 +573,21 @@ describe('check-tasks CLI', () => {
     expect(ctx.logs.join('\n')).not.toMatch(/cc-sdd v/);
   });
 
-  it('returns success for advisory-only parallel boundary warnings', async () => {
-    const tempDirectory = await mkdtemp(path.join(tmpdir(), 'ccsdd-tasks-'));
+  it('returns success for advisory-only parallel boundary warnings', async ({ onTestFinished }) => {
+    const tempDirectory = await makeTempDir('ccsdd-tasks-', onTestFinished);
     const warningFile = path.join(tempDirectory, 'warning-tasks.md');
     await writeFile(warningFile, [
       '- [ ] 1. Setup',
       '- [ ] 1.1 (P) Parallel work',
     ].join('\n'), 'utf8');
 
-    try {
-      const ctx = makeIO();
-      const code = await runCli(['check-tasks', warningFile], runtime, ctx.io, {});
+    const ctx = makeIO();
+    const code = await runCli(['check-tasks', warningFile], runtime, ctx.io, {});
 
-      expect(code).toBe(0);
-      expect(ctx.errors).toEqual([]);
-      expect(ctx.logs.join('\n')).toContain('warning: parallel task "1.1" has no _Boundary:_ annotation');
-      expect(ctx.logs.join('\n')).toContain('Task check passed: 1 warning(s).');
-    } finally {
-      await rm(tempDirectory, { recursive: true, force: true });
-    }
+    expect(code).toBe(0);
+    expect(ctx.errors).toEqual([]);
+    expect(ctx.logs.join('\n')).toContain('warning: parallel task "1.1" has no _Boundary:_ annotation');
+    expect(ctx.logs.join('\n')).toContain('Task check passed: 1 warning(s).');
   });
 
   it('reports an unreadable task file as an error', async () => {

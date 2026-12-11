@@ -1,16 +1,16 @@
+import { makeTempDir } from './tempDir';
 import { describe, it, expect } from 'vitest';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { loadUserConfig, saveUserConfig, resolveConfigPath } from '../src/cli/store';
 import type { UserConfig } from '../src/cli/config';
 
-const prefix = join(tmpdir(), 'ccsdd-store-edge-');
-const mkTmp = async () => await mkdtemp(prefix);
+const prefix = 'ccsdd-store-edge-';
+const mkTmp = async (onTestFinished: Parameters<typeof makeTempDir>[1]) => makeTempDir(prefix, onTestFinished);
 
 describe('config store edge cases', () => {
-  it('handles ENOTDIR error when config path is not a directory', async () => {
-    const dir = await mkTmp();
+  it('handles ENOTDIR error when config path is not a directory', async ({ onTestFinished }) => {
+    const dir = await mkTmp(onTestFinished);
     // Create a file where we expect a directory
     const notADir = join(dir, 'not-a-dir');
     await writeFile(notADir, 'not a directory', 'utf8');
@@ -26,8 +26,8 @@ describe('config store edge cases', () => {
     expect(configPath).toBe(join(cwd, '.cc-sdd.json'));
   });
 
-  it('handles null config object in JSON', async () => {
-    const dir = await mkTmp();
+  it('handles null config object in JSON', async ({ onTestFinished }) => {
+    const dir = await mkTmp(onTestFinished);
     const file = join(dir, '.cc-sdd.json');
     await writeFile(file, 'null', 'utf8');
     
@@ -35,8 +35,8 @@ describe('config store edge cases', () => {
     expect(cfg).toEqual({});
   });
 
-  it('saves config with proper formatting', async () => {
-    const dir = await mkTmp();
+  it('saves config with proper formatting', async ({ onTestFinished }) => {
+    const dir = await mkTmp(onTestFinished);
     const config: UserConfig = {
       agent: 'claude-code',
       lang: 'ja',
@@ -62,8 +62,8 @@ describe('config store edge cases', () => {
     expect(loaded).toEqual(config);
   });
 
-  it('handles complex nested config structures', async () => {
-    const dir = await mkTmp();
+  it('handles complex nested config structures', async ({ onTestFinished }) => {
+    const dir = await mkTmp(onTestFinished);
     const complexConfig: UserConfig = {
       agent: 'gemini-cli',
       lang: 'zh-TW',
@@ -88,8 +88,8 @@ describe('config store edge cases', () => {
     expect(loaded).toEqual(complexConfig);
   });
 
-  it('handles empty object config', async () => {
-    const dir = await mkTmp();
+  it('handles empty object config', async ({ onTestFinished }) => {
+    const dir = await mkTmp(onTestFinished);
     const emptyConfig: UserConfig = {};
     
     await saveUserConfig(dir, emptyConfig);
@@ -97,8 +97,8 @@ describe('config store edge cases', () => {
     expect(loaded).toEqual({});
   });
 
-  it('creates directory structure when saving to non-existent path', async () => {
-    const dir = await mkTmp();
+  it('creates directory structure when saving to non-existent path', async ({ onTestFinished }) => {
+    const dir = await mkTmp(onTestFinished);
     const nestedDir = join(dir, 'nested', 'path');
     
     try {

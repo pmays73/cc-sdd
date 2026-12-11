@@ -1,14 +1,14 @@
+import { makeTempDir } from './tempDir';
 import { describe, it, expect } from 'vitest';
 import { loadManifest } from '../src/manifest/loader';
-import { mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-const mkTmp = async () => mkdtemp(join(tmpdir(), 'ccsdd-manifest-loader-'));
+const mkTmp = async (onTestFinished: Parameters<typeof makeTempDir>[1]) => makeTempDir('ccsdd-manifest-loader-', onTestFinished);
 
 describe('loadManifest additional edge cases', () => {
-  it('validates manifest.version as number', async () => {
-    const dir = await mkTmp();
+  it('validates manifest.version as number', async ({ onTestFinished }) => {
+    const dir = await mkTmp(onTestFinished);
     const file = join(dir, 'manifest.json');
     const invalidManifest = {
       version: '1', // string instead of number
@@ -19,8 +19,8 @@ describe('loadManifest additional edge cases', () => {
     await expect(loadManifest(file)).rejects.toThrow(/Manifest\.version must be a number/);
   });
 
-  it('validates manifest.artifacts as array', async () => {
-    const dir = await mkTmp();
+  it('validates manifest.artifacts as array', async ({ onTestFinished }) => {
+    const dir = await mkTmp(onTestFinished);
     const file = join(dir, 'manifest.json');
     const invalidManifest = {
       version: 1,
@@ -31,32 +31,32 @@ describe('loadManifest additional edge cases', () => {
     await expect(loadManifest(file)).rejects.toThrow(/Manifest\.artifacts must be an array/);
   });
 
-  it('rejects null manifest', async () => {
-    const dir = await mkTmp();
+  it('rejects null manifest', async ({ onTestFinished }) => {
+    const dir = await mkTmp(onTestFinished);
     const file = join(dir, 'manifest.json');
     await writeFile(file, 'null', 'utf8');
     
     await expect(loadManifest(file)).rejects.toThrow(/Manifest must be an object/);
   });
 
-  it('rejects non-object manifest', async () => {
-    const dir = await mkTmp();
+  it('rejects non-object manifest', async ({ onTestFinished }) => {
+    const dir = await mkTmp(onTestFinished);
     const file = join(dir, 'manifest.json');
     await writeFile(file, '"string"', 'utf8');
     
     await expect(loadManifest(file)).rejects.toThrow(/Manifest must be an object/);
   });
 
-  it('rejects array manifest', async () => {
-    const dir = await mkTmp();
+  it('rejects array manifest', async ({ onTestFinished }) => {
+    const dir = await mkTmp(onTestFinished);
     const file = join(dir, 'manifest.json');
     await writeFile(file, '[]', 'utf8');
     
     await expect(loadManifest(file)).rejects.toThrow(/Manifest\.version must be a number/);
   });
 
-  it('handles file read errors other than ENOENT', async () => {
-    const dir = await mkTmp();
+  it('handles file read errors other than ENOENT', async ({ onTestFinished }) => {
+    const dir = await mkTmp(onTestFinished);
     const file = join(dir, 'manifest.json');
     // Create a file with restricted permissions to simulate read error
     await writeFile(file, '{"version":1,"artifacts":[]}', 'utf8');
@@ -72,8 +72,8 @@ describe('loadManifest additional edge cases', () => {
     }
   });
 
-  it('loads valid manifest with minimal structure', async () => {
-    const dir = await mkTmp();
+  it('loads valid manifest with minimal structure', async ({ onTestFinished }) => {
+    const dir = await mkTmp(onTestFinished);
     const file = join(dir, 'manifest.json');
     const validMinimalManifest = {
       version: 2,
@@ -96,8 +96,8 @@ describe('loadManifest additional edge cases', () => {
     expect(result.artifacts[0].id).toBe('test');
   });
 
-  it('preserves additional properties in manifest', async () => {
-    const dir = await mkTmp();
+  it('preserves additional properties in manifest', async ({ onTestFinished }) => {
+    const dir = await mkTmp(onTestFinished);
     const file = join(dir, 'manifest.json');
     const manifestWithExtra = {
       version: 1,

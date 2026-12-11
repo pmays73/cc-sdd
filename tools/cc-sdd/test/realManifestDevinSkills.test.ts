@@ -1,12 +1,11 @@
+import { makeTempDir } from './tempDir';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { runCli } from '../src/index';
 import * as prompts from '../src/cli/ui/prompt';
 
 const runtime = { platform: 'darwin' } as const;
-const directories: string[] = [];
 const skills = [
   'kiro-debug', 'kiro-discovery', 'kiro-impl', 'kiro-review', 'kiro-spec-batch',
   'kiro-spec-design', 'kiro-spec-init', 'kiro-spec-quick', 'kiro-spec-requirements',
@@ -14,10 +13,8 @@ const skills = [
   'kiro-validate-design', 'kiro-validate-gap', 'kiro-validate-impl', 'kiro-verify-completion',
 ];
 
-const makeProject = async () => {
-  const cwd = await mkdtemp(join(tmpdir(), 'ccsdd-devin-skills-'));
-  directories.push(cwd);
-  return cwd;
+const makeProject = async (onTestFinished: Parameters<typeof makeTempDir>[1]) => {
+  return makeTempDir('ccsdd-devin-skills-', onTestFinished);
 };
 
 const install = async (cwd: string, args: string[]) => {
@@ -37,20 +34,19 @@ const install = async (cwd: string, args: string[]) => {
 
 afterEach(async () => {
   vi.restoreAllMocks();
-  await Promise.all(directories.splice(0).map((cwd) => rm(cwd, { recursive: true, force: true })));
 });
 
 describe('real Devin skills manifest', () => {
-  it.each(['--devin', '--devin-skills'])('%s plans the native destination without writing files', async (flag) => {
-    const cwd = await makeProject();
+  it.for(['--devin', '--devin-skills'])('%s plans the native destination without writing files', async (flag, { onTestFinished }) => {
+    const cwd = await makeProject(onTestFinished);
     const output = await install(cwd, [flag, '--dry-run']);
     expect(output).toContain('templates/agents/devin-skills/skills -> .devin/skills');
     expect(output).toContain('templates/agents/devin-skills/docs/AGENTS.md -> ./AGENTS.md');
     expect(await readdir(cwd)).toEqual([]);
   });
 
-  it.each(['en', 'ja'])('installs all skills and their supporting files in %s', async (lang) => {
-    const cwd = await makeProject();
+  it.for(['en', 'ja'])('installs all skills and their supporting files in %s', async (lang, { onTestFinished }) => {
+    const cwd = await makeProject(onTestFinished);
     const output = await install(cwd, ['--agent', 'devin-skills', '--lang', lang, '--overwrite=force']);
     const skillRoot = join(cwd, '.devin/skills');
     expect((await readdir(skillRoot)).sort()).toEqual([...skills].sort());
@@ -80,9 +76,9 @@ describe('real Devin skills manifest', () => {
     expect(output).not.toContain('DEPRECATED:');
   });
 
-  it('preserves legacy skills, specs, and customized instructions with default non-interactive conflicts', async () => {
+  it('preserves legacy skills, specs, and customized instructions with default non-interactive conflicts', async ({ onTestFinished }) => {
     vi.spyOn(prompts, 'isInteractive').mockReturnValue(false);
-    const cwd = await makeProject();
+    const cwd = await makeProject(onTestFinished);
     const legacy = join(cwd, '.windsurf/skills/kiro-spec-init/SKILL.md');
     const spec = join(cwd, '.kiro/specs/existing/spec.json');
     await mkdir(join(cwd, '.windsurf/skills/kiro-spec-init'), { recursive: true });

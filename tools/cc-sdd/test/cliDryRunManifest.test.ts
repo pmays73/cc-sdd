@@ -1,7 +1,7 @@
+import { makeTempDir } from './tempDir';
 import { describe, it, expect } from 'vitest';
 import { runCli } from '../src/index';
-import { mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const runtime = { platform: 'darwin' } as const;
@@ -24,11 +24,11 @@ const makeIO = () => {
   };
 };
 
-const mkTmp = async () => mkdtemp(join(tmpdir(), 'ccsdd-cli-plan-'));
+const mkTmp = async (onTestFinished: Parameters<typeof makeTempDir>[1]) => makeTempDir('ccsdd-cli-plan-', onTestFinished);
 
 describe('CLI dry-run with manifest', () => {
-  it('prints a formatted plan from manifest', async () => {
-    const dir = await mkTmp();
+  it('prints a formatted plan from manifest', async ({ onTestFinished }) => {
+    const dir = await mkTmp(onTestFinished);
     const file = join(dir, 'manifest.json');
     const m = {
       version: 1,

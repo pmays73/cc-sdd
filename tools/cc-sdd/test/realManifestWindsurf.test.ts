@@ -1,8 +1,7 @@
+import { makeTempDir } from './tempDir';
 import { describe, it, expect } from 'vitest';
 import { runCli } from '../src/index';
 import { join } from 'node:path';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 
 const runtime = { platform: 'darwin' } as const;
 
@@ -52,12 +51,12 @@ describe('real windsurf manifest', () => {
     expect(out).toContain('[templateDir] settings_common: templates/shared/settings -> .kiro/settings');
   });
 
-  it('shows windsurf recommendation message after applying plan', async () => {
+  it('shows windsurf recommendation message after applying plan', async ({ onTestFinished }) => {
     const repoRoot = join(process.cwd(), '..', '..');
     const manifestPath = join(repoRoot, 'tools/cc-sdd/templates/manifests/windsurf.json');
     const ctx = makeIO();
 
-    const tmpDir = await mkdtemp(join(tmpdir(), 'ccsdd-windsurf-test-'));
+    const tmpDir = await makeTempDir('ccsdd-windsurf-test-', onTestFinished);
     const templatesRoot = join(repoRoot, 'tools/cc-sdd');
 
     const code = await runCli(['--lang', 'en', '--agent', 'windsurf', '--manifest', manifestPath, '--yes'], runtime, ctx.io, {}, { cwd: tmpDir, templatesRoot });

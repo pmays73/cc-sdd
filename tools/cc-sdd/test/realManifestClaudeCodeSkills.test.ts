@@ -1,7 +1,7 @@
+import { makeTempDir } from './tempDir';
 import { describe, it, expect } from 'vitest';
 import { runCli } from '../src/index';
-import { mkdtemp, readFile, stat } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const runtime = { platform: 'darwin' } as const;
@@ -24,7 +24,7 @@ const makeIO = () => {
   };
 };
 
-const mkTmp = async () => mkdtemp(join(tmpdir(), 'ccsdd-real-manifest-'));
+const mkTmp = async (onTestFinished: Parameters<typeof makeTempDir>[1]) => makeTempDir('ccsdd-real-manifest-', onTestFinished);
 const exists = async (p: string) => { try { await stat(p); return true; } catch { return false; } };
 
 // vitest runs in tools/cc-sdd; repoRoot is two levels up
@@ -43,8 +43,8 @@ describe('real claude-code-skills manifest', () => {
     expect(out).toContain('[templateDir] settings_templates: templates/shared/settings/templates -> .kiro/settings/templates');
   });
 
-  it('apply writes CLAUDE.md, skill files to cwd', async () => {
-    const cwd = await mkTmp();
+  it('apply writes CLAUDE.md, skill files to cwd', async ({ onTestFinished }) => {
+    const cwd = await mkTmp(onTestFinished);
     const ctx = makeIO();
     const code = await runCli(['--lang', 'en', '--manifest', manifestPath, '--overwrite=force', '--claude-skills'], runtime, ctx.io, {}, { cwd, templatesRoot: process.cwd() });
     expect(code).toBe(0);
@@ -246,8 +246,8 @@ describe('real claude-code-skills manifest', () => {
     expect(ctx.logs.join('\n')).toMatch(/\d+\/\d+ files written/);
   });
 
-  it('generates exactly 17 skill directories', async () => {
-    const cwd = await mkTmp();
+  it('generates exactly 17 skill directories', async ({ onTestFinished }) => {
+    const cwd = await mkTmp(onTestFinished);
     const ctx = makeIO();
     await runCli(['--lang', 'en', '--manifest', manifestPath, '--overwrite=force', '--claude-skills'], runtime, ctx.io, {}, { cwd, templatesRoot: process.cwd() });
 
