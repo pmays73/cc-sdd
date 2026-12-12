@@ -33,8 +33,14 @@ Generate technical design document for feature **$1** based on approved requirem
 - `{{KIRO_DIR}}/settings/rules/design-principles.md` for design principles
 - `{{KIRO_DIR}}/settings/templates/specs/research.md` for discovery log structure
 
+**Check persisted requirements-analysis blockers before approvals**:
+- Read `requirements_analysis.open_blocking_decisions` from `spec.json` before any approval or design work. If non-empty, stop and report `BLOCKED: CLARIFICATION_REQUIRED`; `-y` cannot bypass the block. For `blocker_source: "unpublished_draft"`, answer the persisted decisions and rerun requirements generation with analysis enabled; standalone analysis cannot clear a blocker from an unsaved draft. For blockers on saved substantive requirements, resolve decisions and rerun standalone analysis in a Skills Mode host before returning to command mode.
+
+**Check downstream revision state**:
+- This command regenerates design, so when a requirements revision exists and the saved design stamp is missing or differs, rebuild from the current requirements rather than treating the old design as valid. Do not approve until the regenerated design is reviewed.
+
 **Validate requirements approval**:
-- If `-y` flag provided ($2 == "-y"): Auto-approve requirements in spec.json
+- If `-y` flag provided: Auto-approve requirements only if `approvals.requirements.generated` is true; otherwise stop without changing approval values.
 - Otherwise: Verify approval status (stop if unapproved, see Safety & Fallback)
 
 ### Step 2: Discovery & Analysis
@@ -98,6 +104,7 @@ Generate technical design document for feature **$1** based on approved requirem
 3. **Update Metadata** in spec.json:
    - Set `phase: "design-generated"`
    - Set `approvals.design.generated: true, approved: false`
+   - Record the current `requirements_analysis.requirements_revision` in `design_requirements_revision` when present. Always increment `design_revision` (initialize at 1) after successful design finalization, including legacy specs without a requirements revision.
    - Set `approvals.requirements.approved: true`
    - Update `updated_at` timestamp
 

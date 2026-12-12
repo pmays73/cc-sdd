@@ -52,6 +52,10 @@ Generate implementation tasks for the feature based on approved requirements and
 - Determine execution mode:
   - `sequential = (sequential flag is true)`
 
+**Check persisted blockers and revision freshness before approval**:
+- If `requirements_analysis.open_blocking_decisions` is non-empty, stop before approval or task generation. Branch recovery by `blocker_source`: regenerate requirements with analysis enabled for `unpublished_draft`; use standalone analysis for blockers on saved substantive requirements.
+- If `requirements_revision` exists, require `design_revision` to exist and `design_requirements_revision` to match before task generation. If `design_revision` exists and `tasks_design_revision` is missing or differs, treat tasks as stale and regenerate them now; this is the task-generation recovery path, not a reason to block it. Implementation must remain blocked until the regenerated tasks are approved.
+
 **Validate approvals**:
 - If auto-approve flag is true: Auto-approve requirements and design in spec.json
 - Otherwise: Verify both approved (stop if not, see Safety & Fallback)
@@ -79,6 +83,7 @@ Generate implementation tasks for the feature based on approved requirements and
 - Update spec.json metadata:
   - Set `phase: "tasks-generated"`
   - Set `approvals.tasks.generated: true, approved: false`
+  - Record `requirements_analysis.tasks_requirements_revision` when `requirements_revision` exists and `tasks_design_revision` whenever `design_revision` exists. Record the revisions used for the finalized tasks only, after the tasks write succeeds.
   - Set `approvals.requirements.approved: true`
   - Set `approvals.design.approved: true`
   - Update `updated_at` timestamp

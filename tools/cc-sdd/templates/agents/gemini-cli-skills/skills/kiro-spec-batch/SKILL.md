@@ -19,6 +19,7 @@ description: Create complete specs (requirements, design, tasks) for all feature
 <instructions>
 
 ## Step 1: Read Roadmap and Validate
+Parse optional invocation arguments: forward `--analysis auto|off` (default `auto`) and `--analysis-model <host-model-id>` to every feature's requirements-generation phase. Do not treat these flags as roadmap input.
 
 1. Read `{{KIRO_DIR}}/steering/roadmap.md`
 2. Parse the `## Specs (dependency order)` section to extract:
@@ -67,7 +68,8 @@ Bind the feature argument in each phase to "{feature-name}" (including `$1` or `
 2. Read the roadmap at {{KIRO_DIR}}/steering/roadmap.md for project context
 3. Execute the full spec pipeline. For each phase, read the corresponding skill's SKILL.md for complete instructions (templates, rules, review gates):
    a. Initialize: If spec.json already exists, reuse that spec without reinitializing or renaming it. Otherwise read .gemini/skills/kiro-spec-init/SKILL.md; use the brief as the project description and initialize spec.json and requirements.md in the existing brief directory. Later phases may update their own artifacts.
-   b. Generate requirements: Read .gemini/skills/kiro-spec-requirements/SKILL.md and execute for feature "{feature-name}"
+   b. Generate requirements: Read .gemini/skills/kiro-spec-requirements/SKILL.md and execute for feature "{feature-name}", forwarding any analysis options from this batch invocation
+       If the analysis reports unresolved CRITICAL or HIGH user decisions (`BLOCKED: CLARIFICATION_REQUIRED`), stop this feature before design or tasks; continue other independent features and report the blocker.
    c. Generate design: Read .gemini/skills/kiro-spec-design/SKILL.md and execute with arguments "{feature-name} -y", including required design review
    d. Generate tasks: Read .gemini/skills/kiro-spec-tasks/SKILL.md and execute with arguments "{feature-name} -y", including required task review
 4. Let each successful phase record its approvals through its documented fast-track flow. If a phase review fails or needs human input, stop this feature and report the blocker; do not force its approvals to true

@@ -38,8 +38,9 @@ metadata:
 
 Before creating a draft, assess the feature intent from `brief.md`, the initialized `requirements.md`, and the user's answers across: (a) Actors & Permissions, (b) Boundaries & Quotas, (c) Failure & Recovery Modes, and (d) Out-of-Scope Limits. Count only applicable dimensions that remain unspecified; treat explicitly inapplicable dimensions as resolved.
 
-If 2 or more dimensions are unspecified and the user has not explicitly asked to skip questions or authorized stated defaults, STOP before drafting. Ask 3–5 concise numbered questions with proposed defaults in brackets and wait for confirmation. Also stop for a single unresolved ambiguity if its answer materially changes the feature contract. `--auto` and `-y` alone do not authorize assumptions.
+Unspecified dimensions alone do not require clarification. Ask and wait only when the brief, steering, or prior answers leave an unresolved ambiguity that materially changes behavior, scope, permissions, or verification. `--auto` and `-y` alone do not authorize assumptions.
 
+- Before saving, compare the new requirements with the existing requirements.md; if the contents actually changed, increment `requirements_analysis.requirements_revision` (initialize to 1 if absent). Leave revisions unchanged when the document is unchanged; preserve all approval values.
 On this stop, do not write or replace `requirements.md`, do not update `spec.json`, and do not set `approvals.requirements.generated: true`. Report `BLOCKED: CLARIFICATION_REQUIRED`; callers such as quick/batch flows must not continue to design or tasks for this feature.
 
 #### Parallel Research (sub-agent dispatch)
@@ -81,7 +82,7 @@ After all research completes, synthesize findings in main context before generat
    - If the draft exposes a real scope ambiguity or contradiction, stop and ask the user to clarify instead of writing guessed requirements
 
 5. **Finalize and Update Metadata**:
-   - Before writing the file or updating metadata, complete the five-point Pre-Write Self-Audit in `rules/requirements-review-gate.md` and confirm all tenets and guardrails pass
+   - Before writing the file or updating metadata, complete the Pre-Write Self-Audit in `rules/requirements-review-gate.md` and confirm all tenets and guardrails pass
    - Write `{{KIRO_DIR}}/specs/$1/requirements.md` only after the requirements review gate passes
    - Set `phase: "requirements-generated"`
    - Set `approvals.requirements.generated: true`
@@ -111,7 +112,7 @@ Requirements describe user-observable behavior, not implementation. Use this to 
 ### Other Constraints
 - Each requirement must be testable and unambiguous. If the project description leaves room for multiple interpretations on scope, behavior, or boundary conditions, ask the user to clarify before generating that requirement. Ask as many questions as needed; do not generate requirements that contain your own assumptions.
 - Choose appropriate subject for EARS statements (system/service name for software)
-- New specs MUST use unique hierarchical `INV-XX`, `REQ-XX`, `AC-XX.Y`, and `NFR-XX` IDs; preserve valid numeric IDs in existing specs and do not mix ID schemes within one document. If legacy headings or references are missing or malformed, propose a complete mapping and wait for approval before writing; do not silently renumber.
+- For a new spec or an initialization stub with no substantive requirements, replace the stub with requirements using unique hierarchical `INV-XX`, `REQ-XX`, `AC-XX.Y`, and `NFR-XX` IDs; do not treat absent stub IDs as legacy defects or ask for an ID mapping. Preserve valid numeric IDs in substantive existing specs and do not mix ID schemes within one document. Only for a substantive legacy spec with missing or malformed IDs, propose a complete mapping and wait for approval before writing; do not silently renumber.
 </instructions>
 
 ## Output Description
@@ -135,7 +136,7 @@ Provide output in the language specified in spec.json with:
 - **Language Undefined**: Default to English (`en`) if spec.json doesn't specify language
 - **Incomplete Requirements**: After generation, explicitly ask user if requirements cover all expected functionality
 - **Steering Directory Empty**: Warn user that project context is missing and may affect requirement quality
-- **Requirement IDs**: Use unique hierarchical IDs for new specs and preserve valid numeric IDs in existing specs. If legacy IDs or headings are missing or malformed, propose a mapping and wait for approval before writing or updating metadata; do not silently renumber.
+- **Requirement IDs**: Use unique hierarchical IDs for new specs and initialization stubs with no substantive requirements; do not request mapping approval for IDs absent from a stub. Preserve valid numeric IDs in substantive existing specs. Only for a substantive legacy spec with missing or malformed IDs, propose a mapping and wait for approval before writing or updating metadata; do not silently renumber.
 - **Scope Ambiguity Found During Requirements Review**: Stop execution, do not write a guessed `requirements.md`, and ask the user to clarify the missing or conflicting scope before re-running `@kiro-spec-requirements $1`
 
 ### Next Phase: Design Generation

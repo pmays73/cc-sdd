@@ -70,6 +70,12 @@ For each detected feature:
 
 ### 3. Execute Validation
 
+**Persisted requirements-analysis gate (mandatory for every feature, independent of test results):**
+- Before deciding GO, read `requirements_analysis.open_blocking_decisions` and all revision stamps from that feature’s `spec.json`. Any open blocker is an independent `NO-GO`; report its origin and recovery path.
+- Whenever `requirements_revision` exists, require `design_revision` to exist; a missing design revision is an independent `NO-GO`, even if all other stamps or tests pass.
+- Check requirements→design and requirements→tasks whenever `requirements_revision` exists: corresponding stamps must exist and equal it. Independently check design→tasks whenever `design_revision` exists: `tasks_design_revision` must exist and equal it, even when `requirements_revision` is absent.
+- Any stale/missing applicable stamp is an independent `NO-GO`. A spec with no revision metadata remains compatible. Continue useful diagnostics, but passing tests cannot override this gate.
+
 For each task, verify:
 
 #### Task Completion Check

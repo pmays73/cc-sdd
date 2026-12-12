@@ -32,8 +32,15 @@ Select skills for the current task even when steering/spec context is already av
 - Determine execution mode:
   - `sequential = (sequential flag is true)`
 
+**Check persisted requirements-analysis blockers before approvals**:
+- Read `requirements_analysis.open_blocking_decisions` from `spec.json` before any approval or task generation. If non-empty, stop and report `BLOCKED: CLARIFICATION_REQUIRED`; `-y` cannot bypass the blocker. Branch recovery on `requirements_analysis.blocker_source`: for `"unpublished_draft"`, answer the persisted decisions and rerun requirements generation with analysis enabled in a supported Skills Mode host; standalone analysis cannot clear a blocker from an unsaved draft. For blockers derived from saved substantive requirements, resolve decisions and rerun standalone analysis; only a completed analysis confirming no open CRITICAL/HIGH decisions may clear the array.
+
+**Check downstream revision state before approvals**:
+- If `requirements_analysis.requirements_revision` exists, require `design_revision` to exist and `design_requirements_revision` to equal the current requirements revision before task generation; otherwise stop with `BLOCKED: STALE_DESIGN` and rerun design. Do not let `-y` bypass this check. If `requirements_analysis.design_revision` exists and `tasks_design_revision` is missing or differs, treat tasks as stale and regenerate them now; this is the task-generation recovery path, not a reason to block it. Implementation must remain blocked until the regenerated tasks are approved.
+- If the revision metadata is absent because this is a legacy/manual spec that has never been revised through requirements analysis, preserve the existing workflow; do not require `approvals.*.generated` solely to enforce revisions.
+
 **Validate approvals**:
-- If auto-approve flag (`-y`) is true: Auto-approve requirements and design in spec.json. Tasks approval is also handled automatically in Step 4.
+- If auto-approve flag (`-y`) is true: Auto-approve requirements and design only when both `approvals.requirements.generated` and `approvals.design.generated` are true; otherwise stop without changing approval values. Tasks approval is also handled automatically in Step 4.
 - Otherwise: Verify both approved (stop if not, see Safety & Fallback)
 
 ### Step 2: Generate Implementation Tasks
@@ -109,6 +116,7 @@ Proceed only when the Task Plan Review Gate is satisfied and the latest task-gra
 - Update spec.json metadata:
   - Set `phase: "tasks-generated"`
   - Set `approvals.tasks.generated: true, approved: false`
+  - Record `requirements_analysis.tasks_requirements_revision` and `tasks_design_revision` from the exact current requirements and design revisions. If revision metadata has never existed for this legacy/manual spec, leave these stamps absent.
   - Set `approvals.requirements.approved: true`
   - Set `approvals.design.approved: true`
   - Update `updated_at` timestamp

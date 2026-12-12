@@ -49,6 +49,10 @@ Generate technical design document for feature based on approved requirements.
 - `{{KIRO_DIR}}/settings/templates/specs/design.md` for document structure
 - `{{KIRO_DIR}}/settings/rules/design-principles.md` for design principles
 
+**Check persisted blockers and revisions before approval**:
+- Read `requirements_analysis.open_blocking_decisions`; if non-empty, stop before design or approval. For `blocker_source: "unpublished_draft"`, direct the user to answer the questions and rerun requirements generation with analysis enabled; otherwise direct them to standalone analysis of saved requirements in a Skills Mode host.
+- If `requirements_revision` exists and `design_requirements_revision` is missing or differs, regenerate from current requirements.
+
 **Validate requirements approval**:
 - If auto-approve flag is true: Auto-approve requirements in spec.json
 - Otherwise: Verify approval status (stop if unapproved, see Safety & Fallback)
@@ -104,6 +108,7 @@ Generate technical design document for feature based on approved requirements.
 3. **Update Metadata** in spec.json:
    - Set `phase: "design-generated"`
    - Set `approvals.design.generated: true, approved: false`
+   - Record the current `requirements_analysis.requirements_revision` as `design_requirements_revision` when present; omit that input stamp for legacy specs without it. Increment `requirements_analysis.design_revision` from 1 whenever a design is finalized, including those legacy specs. Update metadata only after the design write succeeds.
    - Set `approvals.requirements.approved: true`
    - Update `updated_at` timestamp
 
