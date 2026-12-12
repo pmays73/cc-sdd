@@ -4,6 +4,7 @@ Quick pointers to the most relevant guides, workflows, and historical notes for 
 
 ## Current Guides
 
+- [Contributor Guide](../CONTRIBUTING.md) — development, tests, and test temporary-directory retention
 - [Project README (English)](../README.md)
 - [Project README (日本語)](../tools/cc-sdd/README_ja.md)
 - [Project README (繁體中文)](../tools/cc-sdd/README_zh-TW.md)
