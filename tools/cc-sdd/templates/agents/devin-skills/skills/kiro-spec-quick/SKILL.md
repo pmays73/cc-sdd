@@ -31,7 +31,9 @@ Before claiming quick generation is complete, run one lightweight sanity review 
 Parse `$ARGUMENTS`:
 - If contains `--auto`: **Automatic Mode** (execute all 4 phases)
 - Otherwise: **Interactive Mode** (prompt at each phase)
-- Extract description (remove `--auto` flag if present)
+- `--analysis auto|off`: forwarded to requirements generation (default `auto`)
+- `--analysis-model <host-model-id>`: forwarded for the analyst subagent only
+- Extract the feature description after removing recognized flags and their values
 
 Example:
 ```
@@ -102,11 +104,11 @@ Execute these 4 phases in order:
 
 #### Phase 2: Generate Requirements
 
-Invoke `/kiro-spec-requirements {feature-name}`.
+Invoke `/kiro-spec-requirements {feature-name}`, forwarding `--analysis off` and/or `--analysis-model <host-model-id>` when supplied to this quick invocation. Default analysis remains `auto`.
 
 Wait for completion. IGNORE any "Next Step" message (it is for standalone usage).
 
-If requirements generation reports `BLOCKED: CLARIFICATION_REQUIRED`, stop this feature's quick workflow in both modes. Present its questions to the user and do not continue to design or tasks until the user answers and requirements generation is re-run.
+If requirements generation reports `BLOCKED: CLARIFICATION_REQUIRED`, including any unresolved CRITICAL or HIGH analysis decision, stop this feature's quick workflow in both modes. Present its questions to the user and do not continue to design or tasks until the user answers and requirements generation is re-run.
 
 **Output Progress**: "Phase 2/4 complete: Requirements generated"
 
@@ -123,6 +125,8 @@ If requirements generation reports `BLOCKED: CLARIFICATION_REQUIRED`, stop this 
 Invoke `/kiro-spec-design {feature-name} -y`. The `-y` flag auto-approves requirements.
 
 Wait for completion. IGNORE any "Next Step" message.
+
+If design reports `BLOCKED: CLARIFICATION_REQUIRED`, stop this feature immediately. Present the unresolved Critical/High decisions and do not continue to tasks or claim the design phase completed; `--auto` does not bypass the block.
 
 **Output Progress**: "Phase 3/4 complete: Design generated"
 

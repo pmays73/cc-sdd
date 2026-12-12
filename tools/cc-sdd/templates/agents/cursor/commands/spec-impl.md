@@ -29,6 +29,12 @@ Execute implementation tasks for feature **$1** using Test-Driven Development.
 **Validate approvals**:
 - Verify tasks are approved in spec.json (stop if not, see Safety & Fallback)
 
+**Check blocker and downstream revision state before task selection or execution**:
+- If `requirements_analysis.open_blocking_decisions` is a non-empty array, stop and report `BLOCKED: CLARIFICATION_REQUIRED`, listing the decisions and directing the user to the documented requirements recovery path.
+- If `requirements_analysis.requirements_revision` exists, require `design_revision` to exist, `design_requirements_revision` and `tasks_requirements_revision` to equal the current requirements revision, and `tasks_design_revision` to equal the current `design_revision`; any missing or unequal stamp is stale. Stop with `BLOCKED: STALE_SPEC` before selecting or executing even one task. `-y` and task-number selection cannot bypass this. Preserve all approval booleans.
+- If revision metadata has never been created, do not reject a legacy/manual spec merely because revision stamps are absent.
+
+
 ### Step 2: Select Tasks
 
 **Determine which tasks to execute**:

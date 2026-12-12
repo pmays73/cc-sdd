@@ -31,6 +31,8 @@ description: Show specification status and progress
 - **Design**: Check for architecture, components, diagrams, and whether boundary sections are present
 - **Tasks**: Count completed vs total tasks (parse `- [x]` vs `- [ ]`)
 - **Approvals**: Check approval status in spec.json
+- Read `requirements_analysis.open_blocking_decisions`; if non-empty, report each blocker and explain that requirements generation must be rerun when `blocker_source` is `"unpublished_draft"`.
+- When `requirements_revision` exists, compare it with `design_requirements_revision` and `tasks_requirements_revision`; compare `design_revision` with `tasks_design_revision`. Report any missing or mismatched stamp as stale, name the affected downstream artifact, and give the recovery order: rerun design, approve it, regenerate and approve tasks, then implement. Do not infer that approvals alone make artifacts current.
 - **Boundary context**:
   - From brief.md: note `Boundary Candidates`, `Upstream / Downstream`, and `Existing Spec Touchpoints` if present
   - From design.md: note `Boundary Commitments`, `Out of Boundary`, `Allowed Dependencies`, and `Revalidation Triggers` if present

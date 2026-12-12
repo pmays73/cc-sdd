@@ -33,8 +33,14 @@ metadata:
 - Read `rules/design-principles.md` from this skill's directory for design principles
 - `{{KIRO_DIR}}/settings/templates/specs/research.md` for discovery log structure
 
+**Check persisted requirements-analysis blockers before approvals**:
+- Read `requirements_analysis.open_blocking_decisions` from `spec.json` before any approval or design work. If non-empty, stop and report `BLOCKED: CLARIFICATION_REQUIRED`; `-y` cannot bypass the block. Resolve decisions using `kiro-analyze-requirements` in an active Skills Mode host before returning to this profile.
+
+**Check downstream revision state**:
+- A stale design is a reason to regenerate this design, not to stop. If `requirements_analysis.requirements_revision` exists and `design_requirements_revision` differs or is missing, rebuild the design from the current requirements; do not preserve or approve the stale design. Keep the existing human approval value until the regenerated design is presented for approval.
+
 **Validate requirements approval**:
-- If `-y` flag provided ($2 == "-y"): Auto-approve requirements in spec.json
+- If `-y` flag provided ($2 == "-y"): Auto-approve requirements only if `approvals.requirements.generated` is true; otherwise stop without changing approval values.
 - Otherwise: Verify approval status (stop if unapproved, see Safety & Fallback)
 
 ### Step 2: Discovery & Analysis
@@ -137,6 +143,7 @@ After all findings return, synthesize in main context before proceeding.
 2. **Update Metadata** in spec.json:
    - Set `phase: "design-generated"`
    - Set `approvals.design.generated: true, approved: false`
+   - Record `requirements_analysis.design_requirements_revision` as the current `requirements_revision` (omit both only for a legacy spec with no revision metadata). Increment `requirements_analysis.design_revision` from 1 whenever a design is finalized. Preserve approvals; this stamp proves which requirements the design uses.
    - Set `approvals.requirements.approved: true`
    - Update `updated_at` timestamp
 

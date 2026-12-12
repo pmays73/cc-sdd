@@ -202,7 +202,7 @@ describe('real gemini-cli-skills manifest', () => {
     expect(ctx.logs.join('\n')).toMatch(/\d+\/\d+ files written/);
   });
 
-  it('generates exactly 17 skill directories', async ({ onTestFinished }) => {
+  it('generates exactly 18 skill directories', async ({ onTestFinished }) => {
     const cwd = await mkTmp(onTestFinished);
     const ctx = makeIO();
     await runCli(
@@ -231,6 +231,7 @@ describe('real gemini-cli-skills manifest', () => {
       'kiro-review',
       'kiro-debug',
       'kiro-verify-completion',
+      'kiro-analyze-requirements',
     ];
 
     for (const skill of expectedSkills) {

@@ -20,7 +20,7 @@ cc-sdd v3.0 is a rework around Agent Skills and long-running autonomous implemen
 - **`/kiro-impl` for long-running autonomous implementation.** When native subagents are available, each task gets a fresh implementer running TDD (RED → GREEN) behind a feature flag, an independent reviewer, and an auto-debug pass when blocked or after repeated review rejection. Otherwise, implementation and review run inline. Learnings propagate via `## Implementation Notes` in `tasks.md`. Each iteration handles one task; recorded task state supports resumption after checking unfinished work and active workers.
 - **Boundary-first spec discipline.** `design.md` now includes a File Structure Plan that drives task boundaries. Tasks carry `_Boundary:_` and `_Depends:_` annotations. Review and validation look for boundary violations, not just style issues.
 - **`/kiro-spec-batch` for multi-spec initiatives.** Turn a roadmap into multiple specs by dependency wave, in parallel when native subagents are available, with cross-spec review to catch contradictions, duplicated responsibilities, and interface mismatches.
-- **Agent Skills across 8 coding agents.** 17 skills per install, loaded on demand (progressive disclosure). Claude Code and Codex are stable; Cursor, Copilot, Devin Local / CLI, OpenCode, Gemini CLI, and Antigravity are in beta. Native subagents are used when available; hosts without them execute sequentially with inline review.
+- **Agent Skills across 8 coding agents.** 18 skills per install, loaded on demand (progressive disclosure). Claude Code and Codex are stable; Cursor, Copilot, Devin Local / CLI, OpenCode, Gemini CLI, and Antigravity are in beta. Native subagents are used when available; hosts without them execute sequentially with inline review.
 
 Full skills-mode workflow and `/kiro-impl` internals: [Skill Reference](https://github.com/gotalab/cc-sdd/blob/main/docs/guides/skill-reference.md).
 
@@ -70,6 +70,8 @@ Not sure where to start? Start with `kiro-discovery`. It routes your request and
 | Break down a large initiative | `kiro-discovery` → `kiro-spec-batch` |
 | Implement a small change with no spec | `kiro-discovery` → direct implementation |
 
+Requirements generation runs a deep analysis by default before saving the draft. Use `--analysis off` with `kiro-spec-requirements`, `kiro-spec-quick`, or `kiro-spec-batch` to skip only that analysis pass; the regular requirements review remains active. Run `kiro-analyze-requirements <feature>` to analyze an existing draft before design. Use `--analysis-model <host-model-id>` to select the analyst model when the host supports it; unsupported explicit model selections are reported rather than silently replaced. See the [Skill Reference](https://github.com/gotalab/cc-sdd/blob/main/docs/guides/skill-reference.md#kiro-spec-requirements-and-kiro-analyze-requirements).
+
 Legacy `/kiro:*` command modes are still available (`--claude`, `--cursor`, etc.) but are deprecated. See the [Migration Guide](https://github.com/gotalab/cc-sdd/blob/main/docs/guides/migration-guide.md) for the upgrade path.
 
 For larger approved task sets, run `kiro-impl`. Native subagents provide per-task implementation, independent review, and auto-debug when available; otherwise the workflow runs in the main context with inline review.
@@ -99,7 +101,7 @@ On a host with native subagents, `/kiro-impl` runs tasks with TDD (RED → GREEN
 
 ## Supported Agents
 
-Eight current integrations ship 17 skills each; the deprecated Cascade variant is retained for migration. Invocation, native subagent availability, and independent review depend on the execution surface and configuration.
+Eight current integrations ship 18 skills each; the deprecated Cascade variant is retained for migration. Invocation, native subagent availability, and independent review depend on the execution surface and configuration.
 
 | Agent | Skills mode | Stability | Legacy mode |
 |---|---|---|---|
@@ -114,7 +116,7 @@ Eight current integrations ship 17 skills each; the deprecated Cascade variant i
 | **Antigravity** | `--antigravity` | Beta | — |
 | **Qwen Code** | — | — | `--qwen` |
 
-Stability describes integration maturity. Installing 17 skills does not verify that a host can run the full autonomous loop. Use `--devin` for Devin Local in Devin Desktop or Devin CLI. Installer checks and CLI skill discovery pass for the new beta adapter; authenticated task execution is still unverified. The Windsurf flags are deprecated Cascade migration options; Devin Cloud is outside the new adapter’s scope. Copilot subagents depend on the client. See [Agent compatibility](https://github.com/gotalab/cc-sdd/blob/main/docs/guides/agent-compatibility.md) for supported surfaces and Antigravity migration guidance.
+Stability describes integration maturity. Installing 18 skills does not verify that a host can run the full autonomous loop. Use `--devin` for Devin Local in Devin Desktop or Devin CLI. Installer checks and CLI skill discovery pass for the new beta adapter; authenticated task execution is still unverified. The Windsurf flags are deprecated Cascade migration options; Devin Cloud is outside the new adapter’s scope. Copilot subagents depend on the client. See [Agent compatibility](https://github.com/gotalab/cc-sdd/blob/main/docs/guides/agent-compatibility.md) for supported surfaces and Antigravity migration guidance.
 
 ## Installation details
 
@@ -195,14 +197,14 @@ After installation, your project gets:
 ```
 project/
 # Skills mode (recommended): one of the following is installed
-├── .claude/skills/           # 17 skills (Claude Code Skills, default)
-├── .agents/skills/           # 17 skills (Codex / Antigravity Skills)
-├── .devin/skills/            # 17 skills (Devin Local / CLI)
-├── .cursor/skills/           # 17 skills (Cursor Skills)
-├── .github/skills/           # 17 skills (GitHub Copilot Skills)
+├── .claude/skills/           # 18 skills (Claude Code Skills, default)
+├── .agents/skills/           # 18 skills (Codex / Antigravity Skills)
+├── .devin/skills/            # 18 skills (Devin Local / CLI)
+├── .cursor/skills/           # 18 skills (Cursor Skills)
+├── .github/skills/           # 18 skills (GitHub Copilot Skills)
 ├── .windsurf/skills/         # 17 skills (Deprecated Cascade / Windsurf Skills)
-├── .opencode/skills/         # 17 skills (OpenCode Skills)
-├── .gemini/skills/           # 17 skills (Gemini CLI Skills)
+├── .opencode/skills/         # 18 skills (OpenCode Skills)
+├── .gemini/skills/           # 18 skills (Gemini CLI Skills)
 # Legacy command modes (deprecated)
 ├── .claude/commands/kiro/    # 11 slash commands (--claude)
 ├── .github/prompts/          # 11 prompt commands (--copilot)

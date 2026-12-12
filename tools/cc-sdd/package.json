@@ -38,6 +38,7 @@
     "test": "vitest run",
     "test:watch": "vitest -w",
     "build": "tsc -p .",
+    "smoke:opencode": "node ./scripts/smoke-opencode.mjs",
     "postbuild": "node ./scripts/add-shebang.mjs",
     "prepare": "npm run build"
   },

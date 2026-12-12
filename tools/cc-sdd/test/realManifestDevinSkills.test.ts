@@ -11,6 +11,7 @@ const skills = [
   'kiro-spec-design', 'kiro-spec-init', 'kiro-spec-quick', 'kiro-spec-requirements',
   'kiro-spec-status', 'kiro-spec-tasks', 'kiro-steering', 'kiro-steering-custom',
   'kiro-validate-design', 'kiro-validate-gap', 'kiro-validate-impl', 'kiro-verify-completion',
+  'kiro-analyze-requirements',
 ];
 
 const makeProject = async (onTestFinished: Parameters<typeof makeTempDir>[1]) => {

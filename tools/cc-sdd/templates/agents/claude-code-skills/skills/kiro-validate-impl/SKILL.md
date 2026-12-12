@@ -143,6 +143,8 @@ These checks apply at the feature level. Use command output as the primary signa
 
 ### Step 4: Generate Report
 
+Before returning `GO`, inspect `spec.json` for `requirements_analysis.open_blocking_decisions` and revision metadata. Any open blocker or stale/missing downstream stamp when a requirements revision exists is an independent `NO-GO` finding, even if code/tests pass; report the exact blocker or stale artifact and the recovery order (resolve requirements, regenerate/approve design, regenerate/approve tasks). Continue other diagnostic checks when useful, but never report GO until the persisted state is current.
+
 Before returning `GO`, apply the `kiro-verify-completion` protocol to the feature-level claim. Tests alone are insufficient: include full-suite, runtime liveness, coverage, integration, design-alignment, and blocked-task status in the evidence.
 
 Classify concrete failures by ownership before writing remediation:
