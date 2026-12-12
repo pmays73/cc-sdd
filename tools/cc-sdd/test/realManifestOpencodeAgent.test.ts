@@ -1,7 +1,7 @@
+import { makeTempDir } from './tempDir';
 import { describe, it, expect } from 'vitest';
 import { runCli } from '../src/index';
-import { mkdtemp, readFile, stat } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const runtime = { platform: 'darwin' } as const;
@@ -24,7 +24,7 @@ const makeIO = () => {
   };
 };
 
-const mkTmp = async () => mkdtemp(join(tmpdir(), 'ccsdd-real-manifest-'));
+const mkTmp = async (onTestFinished: Parameters<typeof makeTempDir>[1]) => makeTempDir('ccsdd-real-manifest-', onTestFinished);
 const exists = async (p: string) => { try { await stat(p); return true; } catch { return false; } };
 
 // vitest runs in tools/cc-sdd; repoRoot is two levels up
@@ -44,8 +44,8 @@ describe('real opencode-agent manifest', () => {
     expect(out).toContain('[templateDir] settings_common: templates/shared/settings -> .kiro/settings');
   });
 
-  it('apply writes AGENTS.md, command files, and agent library docs to cwd', async () => {
-    const cwd = await mkTmp();
+  it('apply writes AGENTS.md, command files, and agent library docs to cwd', async ({ onTestFinished }) => {
+    const cwd = await mkTmp(onTestFinished);
     const ctx = makeIO();
     const code = await runCli(['--lang', 'en', '--manifest', manifestPath, '--overwrite=force', '--opencode-agent'], runtime, ctx.io, {}, { cwd, templatesRoot: process.cwd() });
     expect(code).toBe(0);

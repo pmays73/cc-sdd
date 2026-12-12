@@ -1,11 +1,11 @@
+import { makeTempDir } from './tempDir';
 import { describe, it, expect } from 'vitest';
 import { runCli } from '../src/index';
-import { mkdtemp, writeFile, mkdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const runtime = { platform: 'darwin' } as const;
-const mkTmp = async () => mkdtemp(join(tmpdir(), 'ccsdd-cli-edge-'));
+const mkTmp = async (onTestFinished: Parameters<typeof makeTempDir>[1]) => makeTempDir('ccsdd-cli-edge-', onTestFinished);
 
 const makeIO = () => {
   const logs: string[] = [];
@@ -56,8 +56,8 @@ describe('CLI entry edge cases', () => {
     expect(ctx.errs.join('\n')).toMatch(/Manifest not found/);
   });
 
-  it('handles invalid manifest file in dry-run mode', async () => {
-    const dir = await mkTmp();
+  it('handles invalid manifest file in dry-run mode', async ({ onTestFinished }) => {
+    const dir = await mkTmp(onTestFinished);
     const manifestPath = join(dir, 'invalid.json');
     await writeFile(manifestPath, '{ invalid json', 'utf8');
     
@@ -75,8 +75,8 @@ describe('CLI entry edge cases', () => {
     expect(ctx.errs.join('\n')).toMatch(/Manifest not found/);
   });
 
-  it('resolves default manifest path correctly', async () => {
-    const templatesRoot = await mkTmp();
+  it('resolves default manifest path correctly', async ({ onTestFinished }) => {
+    const templatesRoot = await mkTmp(onTestFinished);
     const manifestsDir = join(templatesRoot, 'templates', 'manifests');
     await mkdir(manifestsDir, { recursive: true });
     
@@ -103,8 +103,8 @@ describe('CLI entry edge cases', () => {
     expect(ctx.logs.join('\n')).toMatch(/Plan \(dry-run\)/);
   });
 
-  it('prefers minimal manifest when profile=minimal', async () => {
-    const templatesRoot = await mkTmp();
+  it('prefers minimal manifest when profile=minimal', async ({ onTestFinished }) => {
+    const templatesRoot = await mkTmp(onTestFinished);
     const manifestsDir = join(templatesRoot, 'templates', 'manifests');
     await mkdir(manifestsDir, { recursive: true });
     
@@ -133,8 +133,8 @@ describe('CLI entry edge cases', () => {
     expect(output).not.toMatch(/full1|full2/);
   });
 
-  it('falls back to default manifest when minimal not found', async () => {
-    const templatesRoot = await mkTmp();
+  it('falls back to default manifest when minimal not found', async ({ onTestFinished }) => {
+    const templatesRoot = await mkTmp(onTestFinished);
     const manifestsDir = join(templatesRoot, 'templates', 'manifests');
     await mkdir(manifestsDir, { recursive: true });
     
@@ -155,8 +155,8 @@ describe('CLI entry edge cases', () => {
     expect(output).toMatch(/full1/);
   });
 
-  it('honors configured agent in non-interactive runs when no CLI agent flag is provided', async () => {
-    const templatesRoot = await mkTmp();
+  it('honors configured agent in non-interactive runs when no CLI agent flag is provided', async ({ onTestFinished }) => {
+    const templatesRoot = await mkTmp(onTestFinished);
     const manifestsDir = join(templatesRoot, 'templates', 'manifests');
     await mkdir(manifestsDir, { recursive: true });
 
@@ -187,16 +187,16 @@ describe('CLI entry edge cases', () => {
     expect(output).not.toMatch(/claude-only/);
   });
 
-  it('handles empty argv array', async () => {
+  it('handles empty argv array', async ({ onTestFinished }) => {
     const ctx = makeIO();
-    const cwd = await mkTmp();
+    const cwd = await mkTmp(onTestFinished);
     const code = await runCli([], runtime, ctx.io, {}, { cwd, templatesRoot: process.cwd() });
     expect(code).toBe(0); // Actually succeeds if it can load default manifest
     // Will try to apply default manifest - may succeed or fail depending on templates
   });
 
-  it('handles execution error in apply mode', async () => {
-    const templatesRoot = await mkTmp();
+  it('handles execution error in apply mode', async ({ onTestFinished }) => {
+    const templatesRoot = await mkTmp(onTestFinished);
     const manifestPath = join(templatesRoot, 'manifest.json');
     const manifest = {
       version: 1,

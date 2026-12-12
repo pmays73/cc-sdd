@@ -1,7 +1,7 @@
+import { makeTempDir } from './tempDir';
 import { describe, it, expect } from 'vitest';
 import { runCli } from '../src/index';
-import { mkdtemp, writeFile, mkdir, readFile, stat } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile, mkdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const runtime = { platform: 'darwin' } as const;
@@ -24,19 +24,19 @@ const makeIO = () => {
   };
 };
 
-const mkTmp = async () => mkdtemp(join(tmpdir(), 'ccsdd-cli-apply-'));
+const mkTmp = async (onTestFinished: Parameters<typeof makeTempDir>[1]) => makeTempDir('ccsdd-cli-apply-', onTestFinished);
 const exists = async (p: string) => { try { await stat(p); return true; } catch { return false; } };
 
 describe('CLI apply with manifest', () => {
-  it('applies a plan to cwd using provided templatesRoot', async () => {
-    const templatesRoot = await mkTmp();
-    const cwd = await mkTmp();
+  it('applies a plan to cwd using provided templatesRoot', async ({ onTestFinished }) => {
+    const templatesRoot = await mkTmp(onTestFinished);
+    const cwd = await mkTmp(onTestFinished);
 
     // Prepare template and manifest
     await mkdir(templatesRoot, { recursive: true });
     await writeFile(join(templatesRoot, 'doc.tpl.md'), '# Hello {{AGENT}}', 'utf8');
 
-    const manifestDir = await mkTmp();
+    const manifestDir = await mkTmp(onTestFinished);
     const manifestPath = join(manifestDir, 'manifest.json');
     const m = {
       version: 1,

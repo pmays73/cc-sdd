@@ -1,15 +1,15 @@
+import { makeTempDir } from './tempDir';
 import { describe, it, expect } from 'vitest';
 import { planFromManifest, planFromFile } from '../src/manifest/planner';
 import { loadManifest } from '../src/manifest/loader';
 import { mergeConfigAndArgs } from '../src/cli/config';
 import { parseArgs } from '../src/cli/args';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 
 const runtimeDarwin = { platform: 'darwin' } as const;
 
-const mkTmp = async () => mkdtemp(join(tmpdir(), 'ccsdd-manifest-'));
+const mkTmp = async (onTestFinished: Parameters<typeof makeTempDir>[1]) => makeTempDir('ccsdd-manifest-', onTestFinished);
 
 describe('manifest planner glue', () => {
   it('plans artifacts from in-memory manifest using resolved config context', async () => {
@@ -50,8 +50,8 @@ describe('manifest planner glue', () => {
     expect(doc.source.outFile).toBe('CLAUDE.md');
   });
 
-  it('loads manifest from file and plans', async () => {
-    const dir = await mkTmp();
+  it('loads manifest from file and plans', async ({ onTestFinished }) => {
+    const dir = await mkTmp(onTestFinished);
     const file = join(dir, 'manifest.json');
     const m = {
       version: 1,
@@ -81,8 +81,8 @@ describe('manifest planner glue', () => {
     expect(item.source.outFile).toBe('config.json');
   });
 
-  it('throws with helpful errors when file missing or invalid', async () => {
-    const dir = await mkTmp();
+  it('throws with helpful errors when file missing or invalid', async ({ onTestFinished }) => {
+    const dir = await mkTmp(onTestFinished);
     await expect(loadManifest(join(dir, 'missing.json'))).rejects.toThrow(/Manifest not found/);
 
     const bad = join(dir, 'bad.json');

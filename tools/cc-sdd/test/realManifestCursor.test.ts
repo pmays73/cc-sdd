@@ -1,8 +1,7 @@
+import { makeTempDir } from './tempDir';
 import { describe, it, expect } from 'vitest';
 import { runCli } from '../src/index';
 import { join } from 'node:path';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 
 const runtime = { platform: 'darwin' } as const;
 
@@ -51,13 +50,13 @@ describe('real cursor manifest', () => {
     expect(out).toContain('[templateDir] settings_common: templates/shared/settings -> .kiro/settings');
   });
   
-  it('shows cursor recommendation message after applying plan', async () => {
+  it('shows cursor recommendation message after applying plan', async ({ onTestFinished }) => {
     const repoRoot = join(process.cwd(), '..', '..');
     const manifestPath = join(repoRoot, 'tools/cc-sdd/templates/manifests/cursor.json');
     const ctx = makeIO();
     
     // Create a temporary directory for execution 
-    const tmpDir = await mkdtemp(join(tmpdir(), 'ccsdd-cursor-test-'));
+    const tmpDir = await makeTempDir('ccsdd-cursor-test-', onTestFinished);
     
     // Use the actual templates directory from the project
     const templatesRoot = join(repoRoot, 'tools/cc-sdd');

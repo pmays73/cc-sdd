@@ -1,7 +1,7 @@
+import { makeTempDir } from './tempDir';
 import { describe, it, expect } from 'vitest';
 import { runCli } from '../src/index';
-import { mkdtemp, readFile, stat } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const makeIO = () => {
@@ -18,7 +18,7 @@ const makeIO = () => {
   };
 };
 
-const mkTmp = async () => mkdtemp(join(tmpdir(), 'ccsdd-real-manifest-gemini-'));
+const mkTmp = async (onTestFinished: Parameters<typeof makeTempDir>[1]) => makeTempDir('ccsdd-real-manifest-gemini-', onTestFinished);
 const exists = async (p: string) => { try { await stat(p); return true; } catch { return false; } };
 
 // vitest runs in tools/cc-sdd; repoRoot is two levels up
@@ -39,8 +39,8 @@ describe('real gemini-cli manifest (mac)', () => {
     expect(out).toContain('[templateDir] settings_common: templates/shared/settings -> .kiro/settings');
   });
 
-  it('apply writes GEMINI.md and command files to cwd', async () => {
-    const cwd = await mkTmp();
+  it('apply writes GEMINI.md and command files to cwd', async ({ onTestFinished }) => {
+    const cwd = await mkTmp(onTestFinished);
     const ctx = makeIO();
     const code = await runCli(['--lang', 'en', '--agent', 'gemini-cli', '--manifest', manifestPath, '--overwrite=force'], runtimeDarwin, ctx.io, {}, { cwd, templatesRoot: process.cwd() });
     expect(code).toBe(0);
@@ -74,8 +74,8 @@ describe('real gemini-cli manifest (linux)', () => {
     expect(out).toContain('[templateDir] settings_common: templates/shared/settings -> .kiro/settings');
   });
 
-  it('apply writes GEMINI.md and command files to cwd on linux', async () => {
-    const cwd = await mkTmp();
+  it('apply writes GEMINI.md and command files to cwd on linux', async ({ onTestFinished }) => {
+    const cwd = await mkTmp(onTestFinished);
     const ctx = makeIO();
     const code = await runCli(['--lang', 'en', '--agent', 'gemini-cli', '--manifest', manifestPath, '--overwrite=force'], runtimeLinux, ctx.io, {}, { cwd, templatesRoot: process.cwd() });
     expect(code).toBe(0);
