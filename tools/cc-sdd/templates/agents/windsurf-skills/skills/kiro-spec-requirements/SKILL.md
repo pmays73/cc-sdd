@@ -40,6 +40,7 @@ Before creating a draft, assess the feature intent from `brief.md`, the initiali
 
 If 2 or more dimensions are unspecified and the user has not explicitly asked to skip questions or authorized stated defaults, STOP before drafting. Ask 3–5 concise numbered questions with proposed defaults in brackets and wait for confirmation. Also stop for a single unresolved ambiguity if its answer materially changes the feature contract. `--auto` and `-y` alone do not authorize assumptions.
 
+- Before saving, compare the new requirements with the existing requirements.md; if the contents actually changed, increment `requirements_analysis.requirements_revision` (initialize to 1 if absent). Leave revisions unchanged when the document is unchanged; preserve all approval values.
 On this stop, do not write or replace `requirements.md`, do not update `spec.json`, and do not set `approvals.requirements.generated: true`. Report `BLOCKED: CLARIFICATION_REQUIRED`; callers such as quick/batch flows must not continue to design or tasks for this feature.
 
 #### Parallel Research (sub-agent dispatch)

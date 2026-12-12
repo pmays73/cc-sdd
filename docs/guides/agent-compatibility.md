@@ -1,6 +1,6 @@
 # Agent compatibility
 
-cc-sdd installs 17 skills for each of its eight current integrations and retains a deprecated Cascade adapter for migration. The host determines how those skills are invoked, whether fresh subagents are available, and which permissions they have. Stable and beta labels describe integration maturity; they do not make different execution surfaces equivalent.
+cc-sdd installs 18 skills for each of its eight current integrations and retains a deprecated Cascade adapter for migration. The host determines how those skills are invoked, whether fresh subagents are available, and which permissions they have. Stable and beta labels describe integration maturity; they do not make different execution surfaces equivalent.
 
 ## Execution surfaces
 
@@ -66,9 +66,11 @@ Subagent availability can be disabled through `enabled = false` in the `[agents]
 
 Source: [Current Codex subagent configuration](https://learn.chatgpt.com/docs/agent-configuration/subagents).
 
-## Verification scope (2026-09-23)
+## Verification scope (2026-12-10)
 
-The repository suite passed 199 tests across 40 files and the TypeScript build passed. Built CLI installations for Antigravity and Devin produced all 17 skills in both English and Japanese, with the expected configured language. These checks establish installation behavior, not every host workflow.
+The repository test suite and TypeScript build verify template rendering and installation behavior. Installer tests cover the active Skills Mode profiles; Devin installer tests also cover English and Japanese output. These checks do not establish that every host discovers or executes the skills.
+
+The host-specific observations below do not verify current invocation or subagent behavior for the requirements-analysis skill. Keep the distinction between those earlier host trials and current installer-only evidence.
 
 Antigravity CLI 1.1.24 was exercised in isolated local fixtures:
 
@@ -78,6 +80,6 @@ Antigravity CLI 1.1.24 was exercised in isolated local fixtures:
 
 For headless Antigravity runs, attach the intended project/workspace explicitly. The fixture used `--new-project --add-dir <fixture-directory>`. An earlier unbound run looked in the host's scratch context and encountered denied commands. Inspect actual artifacts, response content, and `denied_actions`: exit code 0 or `status: SUCCESS` alone did not prove workflow completion. Keep the conversation id and resume existing workers rather than dispatching duplicate work.
 
-Devin CLI 3000.11.1 discovered all 17 installed skills without parser errors. Authenticated Devin execution was not run because this environment was logged out. Full implementation-to-independent-review loops, long-running recovery, and the separate IDE/cloud surfaces remain unverified. Both new/updated integrations retain beta status.
+Devin CLI 3000.11.1 discovered all 17 skills in the earlier installation without parser errors. Authenticated Devin execution was not run because this environment was logged out. Full implementation-to-independent-review loops, long-running recovery, requirements-analysis invocation, and the separate IDE/cloud surfaces remain unverified. Both new/updated integrations retain beta status.
 
 One follow-up Antigravity debugger-wrapper probe read the canonical `kiro-debug` procedure and reported `TASK_ORDERING_PROBLEM` with `STOP_FOR_HUMAN`; another could not read the protocol and reported the missing input without inventing a diagnosis or fix. Both initial turns ended with empty output after denied shell commands. Each required an explicit continuation to report from already-read evidence without further tools. These are assisted wrapper checks, not proof of autonomous controller enforcement or an end-to-end implementation/review/debug loop.

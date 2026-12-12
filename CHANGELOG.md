@@ -8,6 +8,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Add default-on deep requirements analysis before saving generated requirements, with an explicit `--analysis off` opt-out and standalone re-analysis. This adds model usage and latency; use the opt-out when the additional review is not needed.
+- Persist blocker origin and downstream revision metadata in `spec.json` so blockers from unpublished drafts remain recoverable and implementation can detect stale design/tasks.
+
+### Changed
+- Require requirements regeneration to resolve blockers from unpublished drafts, and require design and tasks to record current upstream revisions before implementation; existing approval values remain separate from staleness.
+
 ## [3.1.0] - 2026-09-23
 
 ### Added

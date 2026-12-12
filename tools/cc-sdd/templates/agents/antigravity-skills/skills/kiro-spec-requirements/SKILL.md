@@ -2,7 +2,7 @@
 name: kiro-spec-requirements
 description: Generate comprehensive requirements for a specification
 metadata:
-  shared-rules: "ears-format.md, requirements-review-gate.md"
+  shared-rules: "ears-format.md, requirements-review-gate.md, requirements-analysis.md"
 ---
 
 
@@ -31,17 +31,23 @@ metadata:
 2. **Read Guidelines**:
    - Read `rules/ears-format.md` from this skill's directory for EARS syntax rules
    - Read `rules/requirements-review-gate.md` from this skill's directory for pre-write review criteria
+   - Read `rules/requirements-analysis.md` from this skill's directory for the deep analysis protocol
    - Read `{{KIRO_DIR}}/settings/templates/specs/requirements.md` for document structure
-   - Read `{{KIRO_DIR}}/steering/spec-tenets.md` and treat all seven tenets as hard constraints
+   - Read `{{KIRO_DIR}}/steering/spec-tenets.md` when present and honor project-specific tenet customizations; use the shared seven-tenet summary as the baseline where the project file is absent or silent
+
+### Analysis mode and model
+
+Parse `$ARGUMENTS` for `--analysis auto|off` (default: `auto`) and optional `--analysis-model <host-model-id>`. Remove these flags before resolving the feature name. `--analysis off` skips only deep analysis; the Requirements Review Gate, tenets, and necessary pre-draft clarification still apply. An explicit model applies only to the analyst subagent. Never silently substitute another model; if this host cannot select the requested model, stop and report that limitation. A user-managed native analyst profile may be selected by its host-native identifier when supported.
 
 ### Mandatory Ambiguity & Simplicity Gate (stop before drafting)
 
-Before creating a draft, assess the feature intent from `brief.md`, the initialized `requirements.md`, and the user's answers across: (a) Actors & Permissions, (b) Boundaries & Quotas, (c) Failure & Recovery Modes, and (d) Out-of-Scope Limits. Count only applicable dimensions that remain unspecified; treat explicitly inapplicable dimensions as resolved.
+If `requirements_analysis.open_blocking_decisions` is non-empty, do not discard it or proceed with `--analysis off`. Carry every persisted decision into this run as an unresolved analysis input, incorporate the user's explicit answers in the new draft, and complete a fresh deep analysis before saving. This is the recovery path for both saved-requirements blockers and blockers recorded from an unpublished draft; `kiro-analyze-requirements` alone cannot clear a blocker whose `blocker_source` is `"unpublished_draft"`.
 
-If 2 or more dimensions are unspecified and the user has not explicitly asked to skip questions or authorized stated defaults, STOP before drafting. Ask 3–5 concise numbered questions with proposed defaults in brackets and wait for confirmation. Also stop for a single unresolved ambiguity if its answer materially changes the feature contract. `--auto` and `-y` alone do not authorize assumptions.
+Before drafting, assess the feature intent from `brief.md`, initialized `requirements.md`, and the user's answers across these four dimensions: (1) Actors & Permissions, (2) Boundaries & Quotas, (3) Failure & Recovery Modes, and (4) Out-of-Scope Limits. Evaluate only applicable dimensions; do not invent scenarios to fill a checklist. A single unresolved ambiguity that materially changes product behavior, scope, permissions, or verification is enough to stop.
 
-On this stop, do not write or replace `requirements.md`, do not update `spec.json`, and do not set `approvals.requirements.generated: true`. Report `BLOCKED: CLARIFICATION_REQUIRED`; callers such as quick/batch flows must not continue to design or tasks for this feature.
+Repair issues unambiguously resolved by the brief, steering, explicit user decisions, or existing invariants; do not ask for confirmation of source-backed corrections. For genuine product decisions or conflicting sources, ask a concise pre-draft question grounded in the relevant brief/steering passage, explain why it matters, and offer concrete alternatives only where defensible. Do not cite or quote a requirement that does not exist yet, and do not require the post-draft exact-citation format here. If there are multiple questions, ask whether the user wants them one at a time or together. Never guess a product decision.
 
+`--auto`, `-y`, and `--analysis off` do not authorize assumptions or waive this gate. If clarification is required, do not write `requirements.md`, do not modify `spec.json`, and do not set `approvals.requirements.generated: true`; report `BLOCKED: CLARIFICATION_REQUIRED`. Quick/Batch callers must not continue to design or tasks for the blocked feature.
 #### Parallel Research (sub-agent dispatch)
 
 The following research areas are independent. Decide the optimal decomposition based on project complexity -- split, merge, add, or skip sub-agents as needed.
@@ -79,6 +85,11 @@ After all research completes, synthesize findings in main context before generat
    - If issues are local to the draft, repair the requirements and review again
    - Keep the review bounded to at most 2 repair passes
    - If the draft exposes a real scope ambiguity or contradiction, stop and ask the user to clarify instead of writing guessed requirements
+
+   - Unless `--analysis off` was supplied, apply the `Requirements Analysis Protocol` from `rules/requirements-analysis.md` to the complete in-memory draft before saving. Dispatch a fresh native analyst subagent using the explicitly selected model/profile; absent an explicit selection, use inline analysis only if native delegation is unavailable and disclose that it was not independent.
+   - If post-draft analysis leaves CRITICAL/HIGH `USER_DECISION` findings, do not write the draft or change approval metadata. Persist their concise descriptions to `requirements_analysis.open_blocking_decisions`, set `requirements_analysis.blocker_source: "unpublished_draft"`, preserve every other field and approval, and report `BLOCKED: CLARIFICATION_REQUIRED`. Tell the user to answer the listed decisions and rerun `kiro-spec-requirements` with analysis enabled; do not direct them to standalone analysis, which cannot inspect this unpublished draft. This metadata write does not apply to pre-draft clarification.
+   - Apply `AUTHOR_ACTION` findings only when the cited authoritative source determines the correction. Re-review corrected passages; ask the user only for unresolved `USER_DECISION` findings. Do not save or approve while a CRITICAL or HIGH decision remains open. After the user's decisions, apply the accepted exact text and re-analyze affected passages.
+   - Only after completed deep analysis confirms no open CRITICAL/HIGH decisions, set `requirements_analysis.open_blocking_decisions: []` and remove `requirements_analysis.blocker_source`. If analysis was off, skipped, interrupted, or unavailable, do not clear any existing blocker metadata. When no blocker is already persisted, continue under the normal requirements review gate without claiming that deep analysis completed. Before replacing requirements.md, compare it with the existing file; if its contents changed, increment `requirements_analysis.requirements_revision` (initialize to 1 if absent). Do not increment for an unchanged document. Preserve all approval values; a changed document makes downstream revision stamps stale.
 
 5. **Finalize and Update Metadata**:
    - Before writing the file or updating metadata, complete the five-point Pre-Write Self-Audit in `rules/requirements-review-gate.md` and confirm all tenets and guardrails pass

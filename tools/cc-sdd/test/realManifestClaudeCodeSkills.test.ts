@@ -246,7 +246,7 @@ describe('real claude-code-skills manifest', () => {
     expect(ctx.logs.join('\n')).toMatch(/\d+\/\d+ files written/);
   });
 
-  it('generates exactly 17 skill directories', async ({ onTestFinished }) => {
+  it('generates exactly 18 skill directories', async ({ onTestFinished }) => {
     const cwd = await mkTmp(onTestFinished);
     const ctx = makeIO();
     await runCli(['--lang', 'en', '--manifest', manifestPath, '--overwrite=force', '--claude-skills'], runtime, ctx.io, {}, { cwd, templatesRoot: process.cwd() });
@@ -269,6 +269,7 @@ describe('real claude-code-skills manifest', () => {
       'kiro-validate-gap',
       'kiro-validate-impl',
       'kiro-verify-completion',
+      'kiro-analyze-requirements',
     ];
 
     for (const skill of expectedSkills) {

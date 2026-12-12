@@ -40,6 +40,7 @@ Project memory keeps persistent guidance (steering, specs notes, component docs)
     - `/kiro-validate-design {feature}` (optional: design review)
     - `/kiro-spec-tasks {feature} [-y]`
   - Multi-spec: `/kiro-spec-batch` — creates all specs from roadmap.md in parallel by dependency wave
+  - Requirements analysis runs by default before saving. Use `--analysis off` to skip only the deep analysis pass, or `--analysis-model <host-model-id>` to select the analyst model when supported. Run `kiro-analyze-requirements {feature}` to re-analyze an existing draft; unresolved Critical/High decisions block design.
 - Phase 2 (Implementation): `/kiro-impl {feature} [tasks] [--review required|inline|off]`
   - Without task numbers: autonomous mode (subagent per task + independent review + final validation)
   - With task numbers: manual mode (selected tasks in main context, still reviewer-gated before completion)

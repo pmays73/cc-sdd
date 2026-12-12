@@ -1,7 +1,7 @@
 # Requirements Document
 
 ## Introduction
-<!-- Summarize the problem and business value in 3–4 concise lines. -->
+<!-- Summarize the problem, intended users, and business value in 3–4 concise lines so an unfamiliar reviewer can understand the spec without relying on project knowledge. -->
 {{INTRODUCTION}}
 
 <!-- Keep Boundary Context optional when scope is clear. Use it when scope could be misread or adjacent systems/specs are involved. -->

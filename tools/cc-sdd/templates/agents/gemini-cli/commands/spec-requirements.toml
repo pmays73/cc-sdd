@@ -53,6 +53,7 @@ Generate complete requirements for feature **$1** based on the project descripti
    - Complete all five checks in `requirements-review-gate.md` before writing either file. Preserve trigger logic; split multiple outcomes, not compound triggers. Cover applicable failures via IF criteria or referenced invariants.
    - Use unique `INV-XX`, `REQ-XX`, `AC-XX.Y`, and `NFR-XX` IDs for new specs; preserve numeric IDs in existing specs.
    - Set `phase: "requirements-generated"`
+   - Before saving, compare the new requirements with the existing requirements.md; if the contents actually changed, increment `requirements_analysis.requirements_revision` (initialize to 1 if absent). Leave revisions unchanged when the document is unchanged; preserve all approval values.
    - Set `approvals.requirements.generated: true`
    - Update `updated_at` timestamp
 

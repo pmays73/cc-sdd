@@ -1,0 +1,6 @@
+interface:
+  display_name: "Analyze Requirements"
+  short_description: "Review requirements for gaps and unresolved product decisions"
+
+policy:
+  allow_implicit_invocation: false
