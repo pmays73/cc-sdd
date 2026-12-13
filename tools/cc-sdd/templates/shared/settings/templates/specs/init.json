@@ -4,6 +4,9 @@
   "updated_at": "{{TIMESTAMP}}",
   "language": "{{LANG_CODE}}",
   "phase": "initialized",
+  "requirements_analysis": {
+    "open_blocking_decisions": []
+  },
   "approvals": {
     "requirements": {
       "generated": false,

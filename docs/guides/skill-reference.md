@@ -16,6 +16,7 @@ Use this table when you are deciding which skill to run first.
 | --- | --- | --- |
 | Route a new request | `/kiro-discovery` | `kiro-spec-init`, `kiro-spec-batch`, or direct implementation |
 | Create one new spec | `/kiro-spec-init` | `/kiro-spec-requirements` |
+| Analyze or clarify a requirements draft before design | `/kiro-analyze-requirements` | Resolve Critical/High decisions, then continue to `/kiro-spec-design` |
 | Create many specs from one initiative | `/kiro-spec-batch` | Review generated specs, then `/kiro-impl` on the approved one(s) |
 | Implement approved tasks | `/kiro-impl` | `/kiro-validate-impl` |
 | Validate feature integration | `/kiro-validate-impl` | Fix findings or report `GO` / `NO-GO` / `MANUAL_VERIFY_REQUIRED` |
@@ -49,6 +50,18 @@ Use when discovery or a roadmap already tells you the work should be split into 
 - Typical next step:
   - review the generated specs
   - continue with the approved spec(s)
+
+### `/kiro-spec-requirements` and `/kiro-analyze-requirements`
+
+`kiro-spec-requirements` runs a deep requirements analysis by default before saving the draft. The analyst checks source fidelity, consequential ambiguity and consistency, applicable scenario coverage, EARS/testability, design readiness, and whether an unfamiliar reviewer can understand the requirements without hidden project knowledge. It applies only corrections determined by the brief or steering; real product decisions remain with the user.
+
+Use `--analysis off` to skip this additional analysis for one requirements-generation invocation. The normal requirements review gate and author checks still run. Quick and Batch forward this option and `--analysis-model <host-model-id>` to requirements generation. If an explicitly requested model is unsupported by the host, the workflow reports the limitation rather than silently selecting a different model. Hosts without native subagent delegation may use an explicitly disclosed inline analysis unless a specific unavailable model was requested. Batch delegates per-feature workers, so nested analyst delegation depends on host support and is not guaranteed across every runtime; without delegation and without an explicit model, analysis may be inline and must be disclosed. An explicitly requested model is never replaced.
+
+Run `/kiro-analyze-requirements <feature>` to analyze an existing requirements document independently of generation. All unresolved Critical/High decisions are presented even if there are more than seven; lower-severity questions are limited to a total of seven per round. Each question includes the exact requirement passage, why it matters, and concrete alternatives. Open Critical/High decisions block progression to design, including across sessions via the persisted `requirements_analysis.open_blocking_decisions` field in `spec.json`. Deferred Medium/Low findings do not block design. Re-run the analysis after resolving blockers before starting design; `-y` cannot bypass the block. When invoked standalone, use the host-native skill invocation (for example `/kiro-analyze-requirements <feature>` on Claude Code, Cursor, or OpenCode, or `$kiro-analyze-requirements <feature>` on Codex); other hosts use their documented skill invocation syntax.
+
+If a post-draft blocker was recorded before requirements were saved, `spec.json` also records `requirements_analysis.blocker_source: "unpublished_draft"`. The generated draft is intentionally not published or marked generated in this case. Standalone analysis must not analyze the init stub or clear this blocker; answer the listed decisions and rerun `/kiro-spec-requirements` with analysis enabled. For a saved, substantive requirements document, a completed standalone analysis can clear blockers after they are resolved, including for a hand-authored spec.
+
+The optional `requirements_analysis` revision fields track `requirements_revision`, `design_requirements_revision`, `design_revision`, `tasks_requirements_revision`, and `tasks_design_revision`. A real requirements edit increments its revision without changing human approval values. Design and tasks record the revisions they use; `kiro-impl` stops when blockers remain or any recorded input is stale. Regenerate and approve design, then regenerate and approve tasks before implementation. Specs with no revision metadata retain the legacy/manual workflow until the analysis workflow changes their requirements.
 
 ### `/kiro-impl`
 

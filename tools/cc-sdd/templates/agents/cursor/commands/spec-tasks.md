@@ -27,8 +27,15 @@ Generate implementation tasks for feature **$1** based on approved requirements 
 - `{{KIRO_DIR}}/specs/$1/tasks.md` (if exists, for merge mode)
 - **Entire `{{KIRO_DIR}}/steering/` directory** for complete project memory
 
+**Check persisted requirements-analysis blockers before approvals**:
+- Read `requirements_analysis.open_blocking_decisions` from `spec.json` before any approval or task generation. If non-empty, stop and report `BLOCKED: CLARIFICATION_REQUIRED`; `-y` cannot bypass the blocker. For `blocker_source: "unpublished_draft"`, answer the persisted decisions and rerun requirements generation with analysis enabled; standalone analysis cannot clear a blocker from an unsaved draft. For blockers on saved substantive requirements, resolve decisions and rerun standalone analysis in a Skills Mode host before returning to command mode.
+
+**Check downstream revision state before approvals**:
+- If `requirements_analysis.requirements_revision` exists, require `design_revision` to exist and `design_requirements_revision` to match before task generation; otherwise stop with `BLOCKED: STALE_DESIGN` and rerun design. Do not let `-y` bypass this check.
+- If the revision metadata is absent because this is a legacy/manual spec that has never been revised through requirements analysis, preserve the existing workflow; do not require `approvals.*.generated` solely to enforce revisions.
+
 **Validate approvals**:
-- If `-y` flag provided ($2 == "-y"): Auto-approve requirements and design in spec.json
+- If `-y` flag provided: Auto-approve requirements and design only when both `approvals.requirements.generated` and `approvals.design.generated` are true; otherwise stop without changing approval values.
 - Otherwise: Verify both approved (stop if not, see Safety & Fallback)
 - Determine sequential mode: `sequential = ($3 == "--sequential")`
 
@@ -76,6 +83,7 @@ Instruction highlights:
 - Update spec.json metadata:
   - Set `phase: "tasks-generated"`
   - Set `approvals.tasks.generated: true, approved: false`
+  - Record the current requirements revision in `tasks_requirements_revision` and design revision in `tasks_design_revision`; omit them only for a legacy/manual spec with no revision metadata.
   - Set `approvals.requirements.approved: true`
   - Set `approvals.design.approved: true`
   - Update `updated_at` timestamp

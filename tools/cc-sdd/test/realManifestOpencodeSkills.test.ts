@@ -157,6 +157,9 @@ describe('real opencode-skills manifest', () => {
     expect(await exists(join(cwd, '.opencode/skills/kiro-validate-design/rules/design-review.md'))).toBe(true);
     expect(await exists(join(cwd, '.opencode/skills/kiro-spec-requirements/rules/ears-format.md'))).toBe(true);
     expect(await exists(join(cwd, '.opencode/skills/kiro-spec-requirements/rules/requirements-review-gate.md'))).toBe(true);
+    expect(await exists(join(cwd, '.opencode/skills/kiro-spec-requirements/rules/requirements-analysis.md'))).toBe(true);
+    expect(await exists(join(cwd, '.opencode/skills/kiro-analyze-requirements/SKILL.md'))).toBe(true);
+    expect(await exists(join(cwd, '.opencode/skills/kiro-analyze-requirements/rules/requirements-analysis.md'))).toBe(true);
     expect(await exists(join(cwd, '.opencode/skills/kiro-validate-gap/rules/gap-analysis.md'))).toBe(true);
     expect(await exists(join(cwd, '.opencode/skills/kiro-steering/rules/steering-principles.md'))).toBe(true);
     expect(await exists(join(cwd, '.opencode/skills/kiro-steering-custom/rules/steering-principles.md'))).toBe(true);
@@ -181,6 +184,16 @@ describe('real opencode-skills manifest', () => {
     expect(requirementsReviewGate).toContain('## Scope and Coverage Review');
     expect(requirementsReviewGate).toContain('## EARS and Testability Review');
     expect(requirementsReviewGate).toContain('## Structure and Quality Review');
+    const requirementsAnalysis = await readFile(join(cwd, '.opencode/skills/kiro-spec-requirements/rules/requirements-analysis.md'), 'utf8');
+    expect(requirementsAnalysis).toContain('All unresolved CRITICAL and HIGH');
+    expect(requirementsAnalysis).toContain('A. (Recommended)');
+    expect(requirementsAnalysis).toContain('Propose your own solution');
+    const requirementsSkill = await readFile(join(cwd, '.opencode/skills/kiro-spec-requirements/SKILL.md'), 'utf8');
+    expect(requirementsSkill).toContain('`--analysis auto|off` (default: `auto`)');
+    expect(requirementsSkill).toContain('Never silently substitute another model');
+    expect(requirementsSkill).toContain('BLOCKED: CLARIFICATION_REQUIRED');
+    const analyzeSkill = await readFile(join(cwd, '.opencode/skills/kiro-analyze-requirements/SKILL.md'), 'utf8');
+    expect(analyzeSkill).toContain('analyze inline');
 
     // Skills without shared-rules should NOT have rules/ directories
     const noRulesSkills = ['kiro-spec-init', 'kiro-spec-status', 'kiro-spec-quick', 'kiro-spec-batch', 'kiro-impl', 'kiro-validate-impl', 'kiro-discovery'];
@@ -191,7 +204,7 @@ describe('real opencode-skills manifest', () => {
     expect(ctx.logs.join('\n')).toMatch(/\d+\/\d+ files written/);
   });
 
-  it('generates exactly 17 skill directories', async ({ onTestFinished }) => {
+  it('generates exactly 18 skill directories', async ({ onTestFinished }) => {
     const cwd = await mkTmp(onTestFinished);
     const ctx = makeIO();
     await runCli(
@@ -220,6 +233,7 @@ describe('real opencode-skills manifest', () => {
       'kiro-review',
       'kiro-debug',
       'kiro-verify-completion',
+      'kiro-analyze-requirements',
     ];
 
     for (const skill of expectedSkills) {

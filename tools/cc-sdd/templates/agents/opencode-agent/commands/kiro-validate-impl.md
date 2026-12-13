@@ -38,6 +38,8 @@ File patterns to read:
 
 Validation scope: {based on detection results}
 
+Validation mandate: Before deciding GO, the subagent must inspect `spec.json` for persisted blockers and revision stamps. Any blocker is an independent NO-GO. Whenever `requirements_revision` exists, `design_revision` must also exist; a missing design revision independently requires NO-GO. Check requirements→design and requirements→tasks whenever `requirements_revision` exists; independently check design→tasks whenever `design_revision` exists, even if no requirements revision exists. A missing or mismatched applicable stamp is stale and independently requires NO-GO; tests passing cannot override this gate. Specs with no revision metadata remain compatible.
+
 ## Display Result
 
 Show Subagent summary to user, then provide next step guidance:

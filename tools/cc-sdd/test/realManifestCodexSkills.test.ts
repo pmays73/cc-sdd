@@ -206,7 +206,7 @@ describe('real codex-skills manifest', () => {
     expect(ctx.logs.join('\n')).toMatch(/\d+\/\d+ files written/);
   });
 
-  it('generates exactly 17 skill directories', async ({ onTestFinished }) => {
+  it('generates exactly 18 skill directories', async ({ onTestFinished }) => {
     const cwd = await mkTmp(onTestFinished);
     const ctx = makeIO();
     await runCli(
@@ -235,6 +235,7 @@ describe('real codex-skills manifest', () => {
       'kiro-validate-design',
       'kiro-validate-impl',
       'kiro-verify-completion',
+      'kiro-analyze-requirements',
     ];
 
     for (const skill of expectedSkills) {
@@ -291,7 +292,7 @@ describe('real codex-skills manifest', () => {
     expect(skillVerifyCompletionText).toContain('FEATURE_GO');
     expect(skillVerifyCompletionText).toContain('MANUAL_VERIFY_REQUIRED');
 
-    // every skill has agents/openai.yaml
+    // Every installed Codex skill, including the requirements analyzer, has agent metadata.
     for (const skill of expectedSkills) {
       const yamlPath = join(cwd, `.agents/skills/${skill}/agents/openai.yaml`);
       expect(await exists(yamlPath)).toBe(true);

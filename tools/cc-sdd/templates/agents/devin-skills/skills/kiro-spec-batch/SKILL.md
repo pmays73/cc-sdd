@@ -19,6 +19,7 @@ description: Create complete specs for roadmap features by dependency wave using
 <instructions>
 
 ## Step 1: Read Roadmap and Validate
+Parse optional invocation arguments: forward `--analysis auto|off` (default `auto`) and `--analysis-model <host-model-id>` to every feature's requirements-generation phase. Do not treat these flags as roadmap input.
 
 1. Read `{{KIRO_DIR}}/steering/roadmap.md`
 2. Parse the `## Specs (dependency order)` section to extract:
@@ -69,7 +70,8 @@ This batch uses the existing fast-track spec mode. Bind $1 to "{feature-name}" f
 2. Read the roadmap at {{KIRO_DIR}}/steering/roadmap.md for project context
 3. Execute the full spec pipeline in this worker. Built-in Devin children cannot delegate further by default; apply required phase reviews inline when no child-delegation tools are available. For each phase, read the corresponding skill's SKILL.md for complete instructions (templates, rules, review gates):
    a. Initialize: If spec.json already exists, reuse that spec without reinitializing or renaming it. Otherwise read {spec-init-skill-path}; use the brief as the project description and initialize spec.json and requirements.md in the existing brief directory. Later phases may update their own artifacts.
-   b. Generate requirements: Read {spec-requirements-skill-path} and execute it with the bound feature argument
+   b. Generate requirements: Read {spec-requirements-skill-path} and execute it with the bound feature argument, forwarding any analysis options from this batch invocation
+       If the analysis reports unresolved CRITICAL or HIGH user decisions (`BLOCKED: CLARIFICATION_REQUIRED`), stop this feature before design or tasks; continue other independent features and report the blocker.
    c. Generate design: Read {spec-design-skill-path} and execute it with arguments "{feature-name} -y", including the required design review
    d. Generate tasks: Read {spec-tasks-skill-path} and execute it with arguments "{feature-name} -y", including the required task review
 4. Let each successful phase record its approvals through its documented fast-track flow. If a phase review fails or needs human input, report the blocker to the parent and stop this feature; do not force its approvals to true
