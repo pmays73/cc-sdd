@@ -26,12 +26,13 @@ description: Create complete specs (requirements, design, tasks) for all feature
    - One-line descriptions
    - Dependencies for each feature
    - Completion status (`[x]` = done, `[ ]` = pending)
+   Validate every extracted feature name against the full pattern `^(?:[\p{L}\p{N}](?:[\p{L}\p{N}._-]*[\p{L}\p{N}])?)$` and reject `.`, `..`, or path separators before reading feature paths or dispatching workers.
 3. If present, also read for context:
    - `## Existing Spec Updates`
    - `## Direct Implementation Candidates`
    Do not include these in dependency-wave execution; they are awareness-only inputs for sequencing and consistency review.
 4. For each pending feature in `## Specs (dependency order)`, verify `{{KIRO_DIR}}/specs/<feature>/brief.md` exists
-5. If any brief.md is missing, stop and report: "Missing brief.md for: [list]. Run `/kiro-discovery` to generate briefs first."
+5. If any brief.md is missing, stop and report: "Missing brief.md for: [list]. Run `@kiro-discovery` to generate briefs first."
 
 ## Step 2: Build Dependency Waves
 
@@ -61,15 +62,15 @@ For each wave, dispatch all features in the wave as **parallel sub-agents**.
 
 ```
 Create a complete specification for feature "{feature-name}".
-Bind the feature argument in each phase to "{feature-name}" (including `$1` or `{feature}` references). This batch uses the existing fast-track mode: supply `-y` to design and tasks before entering their approval checks. Required phase review gates still apply.
+For each delegated phase, include an explicit line `Skill invocation: @kiro-<phase-skill> {feature-name} [-y]`. This line is the authoritative argument source for the phase skill; do not ask it to find its invocation in the user's original message. This batch uses fast-track mode: supply `-y` to design and tasks. Required phase review gates still apply.
 
 1. Read the brief at {{KIRO_DIR}}/specs/{feature-name}/brief.md for feature context
 2. Read the roadmap at {{KIRO_DIR}}/steering/roadmap.md for project context
 3. Execute the full spec pipeline. For each phase, read the corresponding skill's SKILL.md for complete instructions (templates, rules, review gates):
-   a. Initialize: If spec.json already exists, reuse that spec without reinitializing or renaming it. Otherwise read .opencode/skills/kiro-spec-init/SKILL.md; use the brief as the project description and initialize spec.json and requirements.md in the existing brief directory. Later phases may update their own artifacts.
-   b. Generate requirements: Read .opencode/skills/kiro-spec-requirements/SKILL.md and execute for feature "{feature-name}"
-   c. Generate design: Read .opencode/skills/kiro-spec-design/SKILL.md and execute with arguments "{feature-name} -y", including required design review
-   d. Generate tasks: Read .opencode/skills/kiro-spec-tasks/SKILL.md and execute with arguments "{feature-name} -y", including required task review
+   a. Initialize: If spec.json already exists, reuse that spec without reinitializing or renaming it. Otherwise read `.opencode/skills/kiro-spec-init/SKILL.md`, execute with `Skill invocation: @kiro-spec-init {feature-name}`, use the brief as the project description, and initialize spec.json and requirements.md in the existing brief directory. Later phases may update their own artifacts.
+   b. Generate requirements: Read `.opencode/skills/kiro-spec-requirements/SKILL.md` and execute with `Skill invocation: @kiro-spec-requirements {feature-name}`
+   c. Generate design: Read `.opencode/skills/kiro-spec-design/SKILL.md` and execute with `Skill invocation: @kiro-spec-design {feature-name} -y`, including required design review
+   d. Generate tasks: Read `.opencode/skills/kiro-spec-tasks/SKILL.md` and execute with `Skill invocation: @kiro-spec-tasks {feature-name} -y`, including required task review
 4. Let each successful phase record its approvals through its documented fast-track flow. If a phase review fails or needs human input, stop this feature and report the blocker; do not force its approvals to true
 5. Report completion with file list and task count
 ```
@@ -134,7 +135,7 @@ Spec Batch Complete:
   Existing spec updates pending: <count or none>
   Direct implementation candidates pending: <count or none>
 
-Next: Review generated specs, then start implementation with /kiro-impl <feature>
+Next: Review generated specs, then start implementation with @kiro-impl <feature>
 ```
 
 </instructions>
@@ -144,7 +145,7 @@ Next: Review generated specs, then start implementation with /kiro-impl <feature
 - **Wave ordering is strict**: Never start a wave until all features in previous waves are complete.
 - **Parallel within waves**: All features in the same wave should be dispatched in parallel if multi-agent is available.
 - **No partial waves**: If a feature in a wave fails, still complete the other features in that wave before reporting.
-- **Skip completed specs**: Features with `[x]` in roadmap.md or existing tasks.md are skipped.
+- **Preserve existing task plans**: Skip generation for features marked `[x]` or with an existing `tasks.md`. If the existing plan is unapproved or outdated, report it as pending follow-up; do not mark it complete or approve it.
 - **`## Specs (dependency order)` remains authoritative for batch execution**: Other roadmap sections are context, not wave inputs.
 
 ## Safety & Fallback
@@ -153,14 +154,14 @@ Next: Review generated specs, then start implementation with /kiro-impl <feature
 - Log the error, skip the failed feature
 - Continue with remaining features in the wave
 - Report failed features in the summary
-- Suggest: "Run `/kiro-spec-quick <feature> --auto` manually for failed features."
+- Suggest retrying the failed phase for the same roadmap feature, using the invocation for that phase above after resolving the blocker.
 
 **Circular dependencies**:
 - If dependency graph has cycles, report the cycle and stop
 - Suggest: "Fix dependency ordering in roadmap.md"
 
 **Roadmap not found**:
-- Stop and report: "No roadmap.md found. Run `/kiro-discovery` first."
+- Stop and report: "No roadmap.md found. Run `@kiro-discovery` first."
 
 **All specs already complete**:
 - Report: "All specs in roadmap.md are already complete. Nothing to do."

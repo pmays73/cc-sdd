@@ -71,7 +71,7 @@ describe('real opencode-skills manifest', () => {
     expect(await exists(doc)).toBe(true);
     const docText = await readFile(doc, 'utf8');
     expect(docText).toMatch(/# Agentic SDLC and Spec-Driven Development/);
-    expect(docText).toContain('/kiro-spec-status');
+    expect(docText).toContain('@kiro-spec-status');
     expect(docText).not.toContain('$kiro-spec-status');
     expect(docText).toContain('autonomous mode');
     expect(docText).toContain('[--review required|inline|off]');
@@ -81,13 +81,13 @@ describe('real opencode-skills manifest', () => {
     expect(await exists(skillSpecInit)).toBe(true);
     const skillSpecInitText = await readFile(skillSpecInit, 'utf8');
     expect(skillSpecInitText).toMatch(/name: kiro-spec-init/);
-    expect(skillSpecInitText).toContain('/kiro-spec-requirements');
+    expect(skillSpecInitText).toContain('@kiro-spec-requirements');
 
     const skillSpecQuick = join(cwd, '.opencode/skills/kiro-spec-quick/SKILL.md');
     expect(await exists(skillSpecQuick)).toBe(true);
     const skillSpecQuickText = await readFile(skillSpecQuick, 'utf8');
     expect(skillSpecQuickText).toMatch(/name: kiro-spec-quick/);
-    expect(skillSpecQuickText).toContain('/kiro-impl');
+    expect(skillSpecQuickText).toContain('@kiro-impl');
 
     const settingsTemplate = join(cwd, '.kiro/settings/templates/specs/init.json');
     expect(await exists(settingsTemplate)).toBe(true);

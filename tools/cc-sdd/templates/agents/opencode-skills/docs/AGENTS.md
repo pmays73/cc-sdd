@@ -22,35 +22,35 @@ Project memory keeps persistent guidance (steering, specs notes, component docs)
 
 ### Active Specifications
 - Check `{{KIRO_DIR}}/specs/` for active specifications
-- Use `/kiro-spec-status [feature-name]` to check progress
+- Use `@kiro-spec-status [feature-name]` to check progress (omit the name to list all specs)
 
 ## Development Guidelines
 {{DEV_GUIDELINES}}
 
 ## Minimal Workflow
-- Phase 0 (optional): `/kiro-steering`, `/kiro-steering-custom`
-- Discovery: `/kiro-discovery "idea"` — determines action path, writes brief.md + roadmap.md for multi-spec projects
+- Phase 0 (optional): `@kiro-steering`, `@kiro-steering-custom`
+- Discovery: `@kiro-discovery "idea"` — determines action path, writes brief.md + roadmap.md for multi-spec projects
 - Phase 1 (Specification):
-  - Single spec: `/kiro-spec-quick {feature} [--auto]` or step by step:
-    - `/kiro-spec-init "description"`
-    - `/kiro-spec-requirements {feature}`
-    - `/kiro-validate-gap {feature}` (optional: for existing codebase)
-    - `/kiro-spec-design {feature} [-y]`
-    - `/kiro-validate-design {feature}` (optional: design review)
-    - `/kiro-spec-tasks {feature} [-y]`
-  - Multi-spec: `/kiro-spec-batch` — creates all specs from roadmap.md in parallel by dependency wave
-- Phase 2 (Implementation): `/kiro-impl {feature} [tasks] [--review required|inline|off]`
+  - Single spec: `@kiro-spec-quick "<what to build>" [--auto]` or step by step:
+    - `@kiro-spec-init "description"`
+    - `@kiro-spec-requirements <feature-name>`
+    - `@kiro-validate-gap <feature-name>` (optional: for existing codebase)
+    - `@kiro-spec-design <feature-name> [-y]`
+    - `@kiro-validate-design <feature-name>` (optional: design review)
+    - `@kiro-spec-tasks <feature-name> [-y] [--sequential]`
+  - Multi-spec: `@kiro-spec-batch` — creates all specs from roadmap.md in parallel by dependency wave
+- Phase 2 (Implementation): `@kiro-impl <feature-name> [tasks] [--review required|inline|off]`
   - Without task numbers: autonomous mode (subagent per task + independent review + final validation)
   - With task numbers: manual mode (selected tasks in main context, still reviewer-gated before completion)
-  - `--review off` skips task-local review; use it intentionally and keep `/kiro-validate-impl {feature}` as the final quality gate
-  - `/kiro-validate-impl {feature}` (standalone re-validation)
-- Progress check: `/kiro-spec-status {feature}` (use anytime)
+  - `--review off` skips task-local review; use it intentionally and keep `@kiro-validate-impl <feature-name>` as the final quality gate
+  - `@kiro-validate-impl <feature-name>` (standalone re-validation)
+- Progress check: `@kiro-spec-status [feature-name]` (use anytime; omit the name to list all specs)
 
 ## Skills Structure
 Skills are located in `.opencode/skills/kiro-*/SKILL.md`
 - Each skill is a directory with a `SKILL.md` file
-- Use `/skills` to inspect currently available skills
-- Invoke a skill directly with `/kiro-<skill-name>`
+- OpenCode advertises available skills to the agent; invoke one by mentioning its exact ID as `@kiro-<skill-name>`.
+- For feature workflows, put the feature name and supported flags immediately after the skill mention, for example `@kiro-spec-tasks checkout --sequential -y`. The skill reads these tokens from the original user message; OpenCode does not substitute positional placeholders into a skill body.
 - Use skills explicitly requested by the user and skills relevant to the task's domain, including design, accessibility, and UX.
 - Select skills from their descriptions or metadata first, then read only the selected skills and the references needed for the task.
 - Follow explicit host and project rules and retain required workflow checks. Do not skip relevant skills just because the task is small.
@@ -61,11 +61,11 @@ Skills are located in `.opencode/skills/kiro-*/SKILL.md`
 ## Development Rules
 - 3-phase approval workflow: Requirements → Design → Tasks → Implementation
 - Human review required each phase; use `-y` only for intentional fast-track
-- Keep steering current and verify alignment with `/kiro-spec-status`
+- Keep steering current and verify alignment with `@kiro-spec-status [feature-name]`
 - Follow the user's instructions precisely, and within that scope act autonomously: gather the necessary context and complete the requested work end-to-end in this run, asking questions only when essential information is missing or the instructions are critically ambiguous.
 
 ## Steering Configuration
 - For spec and implementation work, load the core steering files below from `{{KIRO_DIR}}/steering/`. Reuse current context rather than rereading unchanged files.
 - Load additional steering only when required by project rules or relevant to the task.
 - Default files: `product.md`, `tech.md`, `structure.md`
-- Custom files are supported (managed via `/kiro-steering-custom`)
+- Custom files are supported (managed via `@kiro-steering-custom`)

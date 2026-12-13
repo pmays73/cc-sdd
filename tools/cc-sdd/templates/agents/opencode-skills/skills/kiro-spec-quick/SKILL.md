@@ -8,7 +8,7 @@ description: Quick spec generation with interactive or automatic mode
 <instructions>
 ## CRITICAL: Automatic Mode Execution Rules
 
-**If `--auto` flag is present in `$ARGUMENTS`, you are in AUTOMATIC MODE.**
+**If `--auto` is a standalone token in the original `@kiro-spec-quick` invocation, you are in AUTOMATIC MODE.**
 
 In Automatic Mode:
 - Execute ALL 4 phases in a continuous loop without stopping unless a phase errors or requirements generation reports `BLOCKED: CLARIFICATION_REQUIRED`
@@ -28,10 +28,11 @@ Before claiming quick generation is complete, run one lightweight sanity review 
 
 ### Step 1: Parse Arguments and Initialize
 
-Parse `$ARGUMENTS`:
-- If contains `--auto`: **Automatic Mode** (execute all 4 phases)
+Parse the original user message after `@kiro-spec-quick`:
+- If it contains standalone `--auto`: **Automatic Mode** (execute all 4 phases)
 - Otherwise: **Interactive Mode** (prompt at each phase)
-- Extract description (remove `--auto` flag if present)
+- Extract the remaining text as the project description, preserving quoted phrases and removing the skill mention and standalone flag.
+- If this skill was delegated, use the parent task's explicit `Skill invocation: @kiro-spec-quick <description> [--auto]` line instead of searching the user's message.
 
 Example:
 ```
@@ -51,14 +52,15 @@ Execute these 4 phases in order:
 
 **Core Logic**:
 
-1. **Check for Brief**:
-   - If `{{KIRO_DIR}}/specs/{feature-name}/brief.md` exists (created by `/kiro-discovery`), read it for discovery context (problem, approach, scope, constraints)
-   - Use brief content as the project description instead of `$ARGUMENTS`
-
-2. **Generate Feature Name**:
-   - Convert description to kebab-case
+1. **Generate and Validate Candidate Feature Name**:
+   - If the entire description is already a valid feature name, use it verbatim as the candidate; otherwise convert it to kebab-case
    - Example: "User profile with avatar upload" → "user-profile-avatar-upload"
    - Keep name concise (2-4 words ideally)
+   - Before any feature-specific filesystem access, require the full generated name to match `^(?:[\p{L}\p{N}](?:[\p{L}\p{N}._-]*[\p{L}\p{N}])?)$`; reject `.`, `..`, separators, or any invalid value.
+
+2. **Check for Brief**:
+   - If `{{KIRO_DIR}}/specs/<candidate-feature-name>/brief.md` exists (created by `@kiro-discovery`), read it for discovery context (problem, approach, scope, constraints)
+   - Use brief content as the project description instead of the invocation description
 
 3. **Check Uniqueness**:
    - Use Glob to check `{{KIRO_DIR}}/specs/*/`
@@ -102,7 +104,7 @@ Execute these 4 phases in order:
 
 #### Phase 2: Generate Requirements
 
-Invoke `/kiro-spec-requirements {feature-name}`.
+Load `kiro-spec-requirements` with the `skill` tool and execute it with `Skill invocation: @kiro-spec-requirements {feature-name}`.
 
 Wait for completion. IGNORE any "Next Step" message (it is for standalone usage).
 
@@ -120,7 +122,7 @@ If requirements generation reports `BLOCKED: CLARIFICATION_REQUIRED`, stop this 
 
 #### Phase 3: Generate Design
 
-Invoke `/kiro-spec-design {feature-name} -y`. The `-y` flag auto-approves requirements.
+Load `kiro-spec-design` with the `skill` tool and execute it with `Skill invocation: @kiro-spec-design {feature-name} -y`.
 
 Wait for completion. IGNORE any "Next Step" message.
 
@@ -136,7 +138,7 @@ Wait for completion. IGNORE any "Next Step" message.
 
 #### Phase 4: Generate Tasks
 
-Invoke `/kiro-spec-tasks {feature-name} -y`. The `-y` flag auto-approves requirements, design, and tasks.
+Load `kiro-spec-tasks` with the `skill` tool and execute it with `Skill invocation: @kiro-spec-tasks {feature-name} -y`.
 
 Wait for completion.
 
@@ -214,17 +216,17 @@ Quick Spec Generation Complete!
 - {{KIRO_DIR}}/specs/{feature}/tasks.md ({N} tasks)
 
 Quick generation skipped:
-- `/kiro-validate-gap` - Gap analysis (integration check)
-- `/kiro-validate-design` - Design review (architecture validation)
+- `@kiro-validate-gap` - Gap analysis (integration check)
+- `@kiro-validate-design` - Design review (architecture validation)
 
 Sanity review: PASSED | FOLLOW-UP REQUIRED
 
 ## Next Steps:
 1. Review generated specs (especially design.md)
 2. Optional validation:
-   - `/kiro-validate-gap {feature}` - Check integration with existing codebase
-   - `/kiro-validate-design {feature}` - Verify architecture quality
-3. Start implementation: `/kiro-impl {feature}`
+   - `@kiro-validate-gap {feature}` - Check integration with existing codebase
+   - `@kiro-validate-design {feature}` - Verify architecture quality
+3. Start implementation: `@kiro-impl {feature}`
 
 ```
 
@@ -245,12 +247,12 @@ Sanity review: PASSED | FOLLOW-UP REQUIRED
 **Phase Execution Failed** (Phase 2-4):
 - Stop workflow
 - Show current state and completed phases
-- Suggest: "Continue manually from `/kiro-spec-{next-phase} {feature}`"
+- Suggest continuing the exact failed phase for the same feature, not starting a new quick spec. Use `@kiro-spec-design {feature} -y` or `@kiro-spec-tasks {feature} -y` for those phases when their upstream artifacts were generated by this workflow; use the phase's documented manual approval path otherwise. Requirements retries use `@kiro-spec-requirements {feature}`.
 
 **Sanity Review Failed**:
 - Stop workflow
 - Report the exact contradiction, missing prerequisite, or task-plan issue
-- Suggest targeted follow-up with `/kiro-spec-design {feature}`, `/kiro-spec-tasks {feature}`, or manual edits depending on the finding
+- Suggest targeted follow-up with `@kiro-spec-design {feature}`, `@kiro-spec-tasks {feature}`, or manual edits depending on the finding
 
 **User Cancellation** (Interactive Mode):
 - Stop gracefully

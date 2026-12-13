@@ -8,6 +8,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- For the supported OpenCode Skills workflow, treat empty initialized requirements as new specifications rather than requesting mappings for IDs that do not exist.
+- In the OpenCode Skills workflow, prevent `-y` from granting new approvals to requirements or designs whose `generated` flag is not `true`; preserve existing explicit approvals.
+- Parse OpenCode Skills feature names and flags from the original `@kiro-*` invocation, and detect `--sequential` independently of `-y`.
+- Use OpenCode's `@skill-id` invocation in the Skills quickstart and recovery guidance; do not rely on deprecated slash-command placeholders.
+
 ## [3.1.0] - 2026-09-23
 
 ### Added
