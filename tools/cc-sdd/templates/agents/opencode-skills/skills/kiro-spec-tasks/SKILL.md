@@ -18,21 +18,29 @@ metadata:
 </background_information>
 
 <instructions>
+
+### Parse OpenCode Skill Invocation
+
+For a direct invocation, parse the original user message after `@kiro-spec-tasks`. For delegated work, use only the explicit `Skill invocation:` line in the parent task; do not require the user's original message to mention this skill. Parse `<feature-name>` and flags from that invocation. Require a full-token match for `^(?:[\p{L}\p{N}](?:[\p{L}\p{N}._-]*[\p{L}\p{N}])?)$`; reject `.`, `..`, path separators, and unknown flags before file access. `-y` and `--sequential` are supported exact-token flags and must be detected independently regardless of order. If invocation or feature name is invalid, stop and ask for correction before reading or writing spec files.
+
 ## Execution Steps
 
 ### Step 1: Load Context
 
 **Read all necessary context**:
-- `{{KIRO_DIR}}/specs/$1/spec.json`, `requirements.md`, `design.md`
-- `{{KIRO_DIR}}/specs/$1/tasks.md` (if exists, for merge mode)
+- `{{KIRO_DIR}}/specs/<feature-name>/spec.json`, `requirements.md`, `design.md`
+- `{{KIRO_DIR}}/specs/<feature-name>/tasks.md` (if exists, for merge mode)
 - Core steering context: `product.md`, `tech.md`, `structure.md`
 - Additional steering files only when directly relevant to requirements coverage, design boundaries, runtime prerequisites, or team conventions that affect task executability
 - Use explicitly requested skills and task-relevant local skills/playbooks, including design, accessibility, and UX. Select by description and read only needed guidance, even for small tasks; preserve required checks and host/project rules.
 
-**Validate approvals**:
-- If `-y` flag provided: Auto-approve requirements and design in spec.json. Tasks approval is also handled automatically in Step 4.
-- Otherwise: Verify both approved (stop if not, see Safety & Fallback)
-- Determine sequential mode based on presence of `--sequential`
+**Preflight upstream artifacts and approvals before any writes**:
+
+- Confirm `spec.json`, `requirements.md`, and `design.md` all exist before considering any approval change. Read and parse `spec.json`; if any artifact is missing or metadata is invalid, stop without writing any file.
+- Determine `-y` and `--sequential` independently from the exact standalone tokens in the original invocation. Do not infer either flag from the other or from token position.
+- Without `-y`, require both `approvals.requirements.approved === true` and `approvals.design.approved === true`; existing explicit approvals remain valid.
+- With `-y`, preserve each approval already `true`. For each approval that needs changing, require its own artifact's generated flag (`approvals.requirements.generated === true` or `approvals.design.generated === true`, respectively). Validate every required change before any mutation. If any check fails, stop without changing either approval or writing `tasks.md`.
+- Do not write approval metadata during preflight. Keep eligible approval changes pending until the task plan passes both review gates and is ready to finalize.
 
 ### Step 2: Generate Implementation Tasks
 
@@ -106,28 +114,23 @@ Before writing `tasks.md`, run one lightweight independent sanity review of the 
 
 Proceed only when the Task Plan Review Gate is satisfied and the latest task-graph sanity verdict is `PASS`. The `-y` flag never bypasses these review gates.
 
-**Write tasks.md**:
-- Create/update `{{KIRO_DIR}}/specs/$1/tasks.md`
-- Update spec.json metadata:
-  - Set `phase: "tasks-generated"`
-  - Set `approvals.tasks.generated: true, approved: false`
-  - Set `approvals.requirements.approved: true`
-  - Set `approvals.design.approved: true`
-  - Update `updated_at` timestamp
+**Write tasks and generation metadata**:
+- Create/update `{{KIRO_DIR}}/specs/<feature-name>/tasks.md`.
+- Update `spec.json` once for generation, preserving unrelated fields: set `phase: "tasks-generated"` and `approvals.tasks.generated: true`; apply pending requirements/design approvals only if `-y` was requested and all preflight checks passed; set `approvals.tasks.approved: true` for `-y`, otherwise `false`; and update `updated_at`.
 
 **Approval**:
 - If auto-approve flag (`-y`) is provided:
-  - Set `approvals.tasks.approved: true` in spec.json
   - Display task summary (task count, major groups, parallel markers)
-  - Respond: "Tasks generated and auto-approved. Start implementation with `/kiro-impl $1`"
+  - Respond: "Tasks generated and auto-approved. Start implementation with `@kiro-impl <feature-name>`"
 - Otherwise (interactive):
   - Display a summary of the generated tasks (task count, major groups, parallel markers)
   - Ask the user: "Tasks generated. Approve and proceed to implementation?"
   - If the user approves:
-    - Set `approvals.tasks.approved: true` in spec.json
-    - Respond: "Tasks approved. Start implementation with `/kiro-impl $1`"
+    - Re-read `spec.json` and the three spec documents. If the task plan or its upstream documents changed, or the task plan is no longer generated or its upstream approvals were cleared, request a fresh review without writing approval.
+    - Otherwise, make a separate approval-only update to `spec.json`: set `approvals.tasks.approved: true` and refresh `updated_at`, preserving other metadata.
+    - Respond: "Tasks approved. Start implementation with `@kiro-impl <feature-name>`"
   - If the user wants changes:
-    - Keep `approvals.tasks.approved: false`
+    - Do not write approval metadata
     - Respond with guidance on what to adjust and re-run
 
 ## Critical Constraints
@@ -143,7 +146,7 @@ Proceed only when the Task Plan Review Gate is satisfied and the latest task-gra
 
 Provide brief summary in the language specified in spec.json:
 
-1. **Status**: Confirm tasks generated at `{{KIRO_DIR}}/specs/$1/tasks.md`
+1. **Status**: Confirm tasks generated at `{{KIRO_DIR}}/specs/<feature-name>/tasks.md`
 2. **Task Summary**: 
    - Total: X major tasks, Y sub-tasks
    - All Z requirements covered
@@ -166,11 +169,13 @@ Provide brief summary in the language specified in spec.json:
 **Requirements or Design Not Approved**:
 - **Stop Execution**: Cannot proceed without approved requirements and design
 - **User Message**: "Requirements and design must be approved before task generation"
-- **Suggested Action**: "Run `/kiro-spec-tasks $1 -y` to auto-approve both and proceed"
+- **Suggested Action**: Review each unapproved document; if you accept it, set its corresponding `approvals.requirements.approved` or `approvals.design.approved` field to `true` in `{{KIRO_DIR}}/specs/<feature-name>/spec.json`, then invoke `@kiro-spec-tasks <feature-name>` again. If each unapproved upstream artifact was generated by this workflow, invoke `@kiro-spec-tasks <feature-name> -y` to approve them during successful task finalization.
+- If you already passed `-y` and it was blocked because an unapproved artifact has its `generated` flag set to `false`, `-y` cannot approve that artifact; review it and set its approval manually.
+- Keep `--sequential` in either retry command if the original invocation included it.
 
 **Missing Requirements or Design**:
 - **Stop Execution**: Both documents must exist
-- **User Message**: "Missing requirements.md or design.md at `{{KIRO_DIR}}/specs/$1/`"
+- **User Message**: "Missing requirements.md or design.md at `{{KIRO_DIR}}/specs/<feature-name>/`"
 - **Suggested Action**: "Complete requirements and design phases first"
 
 **Incomplete Requirements Coverage**:
@@ -180,7 +185,7 @@ Provide brief summary in the language specified in spec.json:
 **Spec Gap Found During Task Review**:
 - **Stop Execution**: Do not write a patched-over `tasks.md`
 - **User Message**: "Requirements/design do not provide enough clear coverage to generate an executable task plan"
-- **Suggested Action**: "Refine requirements.md or design.md, then re-run `/kiro-spec-tasks $1`"
+- **Suggested Action**: Resolve the gap in the upstream phase first, regenerating the design if requirements regeneration invalidated it. Then retry `@kiro-spec-tasks <feature-name>` with the original flags, including `--sequential` if supplied. Keep the original `-y` if the current upstream artifacts are eligible; otherwise have the user review and approve the current upstream artifacts before retrying.
 
 **Template/Rules Missing**:
 - **User Message**: "Template or rules files missing in `{{KIRO_DIR}}/settings/`"
@@ -192,5 +197,5 @@ Provide brief summary in the language specified in spec.json:
 ### Next Phase: Implementation
 
 Tasks are approved in Step 4 via user confirmation. Once approved:
-- Autonomous implementation: `/kiro-impl $1`
-- Specific tasks only: `/kiro-impl $1 1.1,1.2`
+- Autonomous implementation: `@kiro-impl <feature-name>`
+- Specific tasks only: `@kiro-impl <feature-name> 1.1,1.2`

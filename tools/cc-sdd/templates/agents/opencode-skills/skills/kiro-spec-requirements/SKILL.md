@@ -20,10 +20,14 @@ metadata:
 <instructions>
 ## Execution Steps
 
+### Parse OpenCode Skill Invocation
+
+For a direct invocation, parse the original user message after `@kiro-spec-requirements`. For delegated work, use only the explicit `Skill invocation:` line in the parent task; do not require the user's original message to mention this skill. Parse `<feature-name>` from that invocation and require a full-token match for `^(?:[\p{L}\p{N}](?:[\p{L}\p{N}._-]*[\p{L}\p{N}])?)$`; reject `.`, `..`, path separators, and all flags before file access. If invocation or feature name is invalid, stop and ask for correction before reading or writing spec files.
+
 1. **Load Context**:
-   - Read `{{KIRO_DIR}}/specs/$1/spec.json` for language and metadata
-   - Read `{{KIRO_DIR}}/specs/$1/brief.md` if it exists (discovery context: problem, approach, scope decisions, boundary candidates)
-   - Read `{{KIRO_DIR}}/specs/$1/requirements.md` for project description
+   - Read `{{KIRO_DIR}}/specs/<feature-name>/spec.json` for language and metadata
+   - Read `{{KIRO_DIR}}/specs/<feature-name>/brief.md` if it exists (discovery context: problem, approach, scope decisions, boundary candidates)
+   - Read `{{KIRO_DIR}}/specs/<feature-name>/requirements.md` for project description
    - Core steering context: `product.md`, `tech.md`, `structure.md`
    - Additional steering files only when directly relevant to feature scope, user personas, business/domain rules, compliance/security constraints, operational constraints, or existing product boundaries
    - Use explicitly requested skills and task-relevant local skills/playbooks, including design, accessibility, and UX. Select by description and read only needed guidance, even for small tasks; preserve required checks and host/project rules.
@@ -33,6 +37,7 @@ metadata:
    - Read `rules/requirements-review-gate.md` from this skill's directory for pre-write review criteria
    - Read `{{KIRO_DIR}}/settings/templates/specs/requirements.md` for document structure
    - Read `{{KIRO_DIR}}/steering/spec-tenets.md` and treat all seven tenets as hard constraints
+   - Scope clarification: the legacy-ID mapping safeguard in the shared rules and tenets applies only to existing requirements or acceptance criteria that need preserving. An initialized requirements stub with no substantive requirements or acceptance criteria has no legacy IDs; treat it as a new specification and assign hierarchical IDs without asking for a mapping. This exception is limited to that empty-stub case and does not renumber substantive existing content.
 
 ### Mandatory Ambiguity & Simplicity Gate (stop before drafting)
 
@@ -82,9 +87,10 @@ After all research completes, synthesize findings in main context before generat
 
 5. **Finalize and Update Metadata**:
    - Before writing the file or updating metadata, complete the five-point Pre-Write Self-Audit in `rules/requirements-review-gate.md` and confirm all tenets and guardrails pass
-   - Write `{{KIRO_DIR}}/specs/$1/requirements.md` only after the requirements review gate passes
+   - Write `{{KIRO_DIR}}/specs/<feature-name>/requirements.md` only after the requirements review gate passes
    - Set `phase: "requirements-generated"`
    - Set `approvals.requirements.generated: true`
+   - In the same metadata update, set `approvals.requirements.approved: false`, `approvals.design.generated: false`, `approvals.design.approved: false`, `approvals.tasks.generated: false`, and `approvals.tasks.approved: false`. Regenerated requirements invalidate downstream artifacts and approvals; preserve unrelated metadata.
    - Update `updated_at` timestamp
 
 ## Important Constraints
@@ -111,7 +117,7 @@ Requirements describe user-observable behavior, not implementation. Use this to 
 ### Other Constraints
 - Each requirement must be testable and unambiguous. If the project description leaves room for multiple interpretations on scope, behavior, or boundary conditions, ask the user to clarify before generating that requirement. Ask as many questions as needed; do not generate requirements that contain your own assumptions.
 - Choose appropriate subject for EARS statements (system/service name for software)
-- New specs MUST use unique hierarchical `INV-XX`, `REQ-XX`, `AC-XX.Y`, and `NFR-XX` IDs; preserve valid numeric IDs in existing specs and do not mix ID schemes within one document. If legacy headings or references are missing or malformed, propose a complete mapping and wait for approval before writing; do not silently renumber.
+- New specs MUST use unique hierarchical `INV-XX`, `REQ-XX`, `AC-XX.Y`, and `NFR-XX` IDs; preserve valid numeric IDs in existing specs and do not mix ID schemes within one document. In an existing specification containing requirements or acceptance criteria, if legacy headings or references are missing or malformed, propose a complete mapping and wait for approval before writing; do not silently renumber.
 </instructions>
 
 ## Output Description
@@ -135,18 +141,18 @@ Provide output in the language specified in spec.json with:
 - **Language Undefined**: Default to English (`en`) if spec.json doesn't specify language
 - **Incomplete Requirements**: After generation, explicitly ask user if requirements cover all expected functionality
 - **Steering Directory Empty**: Warn user that project context is missing and may affect requirement quality
-- **Requirement IDs**: Use unique hierarchical IDs for new specs and preserve valid numeric IDs in existing specs. If legacy IDs or headings are missing or malformed, propose a mapping and wait for approval before writing or updating metadata; do not silently renumber.
-- **Scope Ambiguity Found During Requirements Review**: Stop execution, do not write a guessed `requirements.md`, and ask the user to clarify the missing or conflicting scope before re-running `/kiro-spec-requirements $1`
+- **Requirement IDs**: Use unique hierarchical IDs for new specs and preserve valid numeric IDs in existing specs. In an existing specification containing requirements or acceptance criteria, if legacy IDs or headings are missing or malformed, propose a mapping and wait for approval before writing or updating metadata; do not silently renumber.
+- **Scope Ambiguity Found During Requirements Review**: Stop execution, do not write a guessed `requirements.md`, and ask the user to clarify the missing or conflicting scope before re-running `@kiro-spec-requirements <feature-name>`
 
 ### Next Phase: Design Generation
 
 **If Requirements Approved**:
-- Review generated requirements at `{{KIRO_DIR}}/specs/$1/requirements.md`
+- Review generated requirements at `{{KIRO_DIR}}/specs/<feature-name>/requirements.md`
 - **Optional Gap Analysis** (for existing codebases):
-  - Run `/kiro-validate-gap $1` to analyze implementation gap with current code
+  - Run `@kiro-validate-gap <feature-name>` to analyze implementation gap with current code
   - Identifies existing components, integration points, and implementation strategy
   - Recommended for brownfield projects; skip for greenfield
-- Then `/kiro-spec-design $1 -y` to proceed to design phase
+- Then `@kiro-spec-design <feature-name> -y` to proceed to design phase
 
 **If Modifications Needed**:
-- Provide feedback and re-run `/kiro-spec-requirements $1`
+- Provide feedback and re-run `@kiro-spec-requirements <feature-name>`

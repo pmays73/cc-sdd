@@ -18,13 +18,18 @@ metadata:
 </background_information>
 
 <instructions>
+
+### Parse OpenCode Skill Invocation
+
+For a direct invocation, parse the original user message after `@kiro-spec-design`. For delegated work, use only the explicit `Skill invocation:` line in the parent task; do not require the user's original message to mention this skill. Parse `<feature-name>` and flags from that invocation. Require a full-token match for `^(?:[\p{L}\p{N}](?:[\p{L}\p{N}._-]*[\p{L}\p{N}])?)$`; reject `.`, `..`, path separators, and unknown flags before file access. `-y` is the only supported flag and is an exact standalone token. If invocation or feature name is invalid, stop and ask for correction before reading or writing spec files.
+
 ## Execution Steps
 
 ### Step 1: Load Context
 
 **Read all necessary context**:
-- `{{KIRO_DIR}}/specs/$1/spec.json`, `requirements.md`, `design.md` (if exists)
-- `{{KIRO_DIR}}/specs/$1/research.md` (if exists, contains gap analysis from `/kiro-validate-gap`)
+- `{{KIRO_DIR}}/specs/<feature-name>/spec.json`, `requirements.md`, `design.md` (if exists)
+- `{{KIRO_DIR}}/specs/<feature-name>/research.md` (if exists, contains gap analysis from `@kiro-validate-gap`)
 - Core steering context: `product.md`, `tech.md`, `structure.md`
 - Additional steering files only when directly relevant to requirement coverage, architecture boundaries, integrations, runtime prerequisites, security/performance constraints, or team conventions that affect implementation readiness
 - Use explicitly requested skills and task-relevant local skills/playbooks, including design, accessibility, and UX. Select by description and read only needed guidance, even for small tasks; preserve required checks and host/project rules.
@@ -33,9 +38,12 @@ metadata:
 - Read `rules/design-principles.md` from this skill's directory for design principles
 - `{{KIRO_DIR}}/settings/templates/specs/research.md` for discovery log structure
 
-**Validate requirements approval**:
-- If `-y` flag provided ($2 == "-y"): Auto-approve requirements in spec.json
-- Otherwise: Verify approval status (stop if unapproved, see Safety & Fallback)
+**Preflight requirements approval before any writes**:
+
+- Confirm `spec.json` and `requirements.md` exist before considering an approval change. Read and parse `spec.json`; if either artifact is missing or metadata is invalid, stop without writing any file.
+- Without `-y`, require `approvals.requirements.approved === true`; an existing explicit approval remains valid.
+- With `-y`, preserve an approval already `true`. If it needs changing, require `approvals.requirements.generated === true`. If that check fails, stop without changing `spec.json` or writing `design.md` or `research.md`.
+- Do not write an approval during preflight. Only after design discovery and the design review gate pass, write the design/research outputs, then update `spec.json` once: set the requirements approval to `true` if `-y` was requested and preflight allowed it, set `phase: "design-generated"`, set `approvals.design.generated: true`, `approvals.design.approved: false`, `approvals.tasks.generated: false`, and `approvals.tasks.approved: false`, and update `updated_at`. Regenerating a design invalidates any prior task artifact and approval. Preserve every unrelated metadata field.
 
 ### Step 2: Discovery & Analysis
 
@@ -86,13 +94,10 @@ After all findings return, synthesize in main context before proceeding.
    - Identified risks and mitigation strategies
    - Boundary candidates, out-of-boundary decisions, and likely revalidation triggers
 
-4. **Persist Findings to Research Log**:
-   - Create or update `{{KIRO_DIR}}/specs/$1/research.md` using the shared template
-   - Summarize discovery scope and key findings (Summary section)
-   - Record investigations in Research Log topics with sources and implications
-   - Document architecture pattern evaluation, design decisions, and risks using the template sections
-   - If `research.md` already exists, briefly record consulted skills and the guidance used in its existing research notes.
-   - Use the language specified in spec.json when writing or updating `research.md`
+4. **Retain Findings for Finalization**:
+   - Keep discovery findings in working context; do not create or modify `research.md` during discovery.
+   - Record investigations, sources, architecture decisions, risks, and consulted skills for persistence after the design review gate passes.
+   - Use the language specified in spec.json when writing `research.md`.
 
 ### Step 3: Synthesis
 
@@ -100,7 +105,7 @@ After all findings return, synthesize in main context before proceeding.
 
 - Read and apply `rules/design-synthesis.md` from this skill's directory
 - This step requires the full picture from discovery — do not parallelize or delegate to sub-agents
-- Record synthesis outcomes (generalizations found, build-vs-adopt decisions, simplifications) in `research.md`
+- Retain synthesis outcomes (generalizations found, build-vs-adopt decisions, simplifications) for the final research log; do not write `research.md` yet.
 
 ### Step 4: Generate Design Draft
 
@@ -130,15 +135,11 @@ After all findings return, synthesize in main context before proceeding.
 ### Step 6: Finalize Design Document
 
 1. **Write Final Design and Research Log**:
-   - Write `{{KIRO_DIR}}/specs/$1/design.md` only after the design review gate passes
-   - Write research.md with discovery findings and synthesis outcomes (if not already written)
-   - Persist any `research.md` updates that support the finalized design
+   - Write `{{KIRO_DIR}}/specs/<feature-name>/design.md` only after the design review gate passes
+   - Create or update `{{KIRO_DIR}}/specs/<feature-name>/research.md` from retained discovery and synthesis findings using the shared template.
+   - If `research.md` already exists, preserve its prior content and append/update only the findings supporting this design.
 
-2. **Update Metadata** in spec.json:
-   - Set `phase: "design-generated"`
-   - Set `approvals.design.generated: true, approved: false`
-   - Set `approvals.requirements.approved: true`
-   - Update `updated_at` timestamp
+2. **Update Metadata** in `spec.json` with one complete update, following the preflight rules above.
 
 ## Critical Constraints
  - **Type Safety**:
@@ -156,7 +157,7 @@ After all findings return, synthesize in main context before proceeding.
 
 Provide brief summary in the language specified in spec.json:
 
-1. **Status**: Confirm design document generated at `{{KIRO_DIR}}/specs/$1/design.md`
+1. **Status**: Confirm design document generated at `{{KIRO_DIR}}/specs/<feature-name>/design.md`
 2. **Discovery Type**: Which discovery process was executed (full/light/minimal)
 3. **Key Findings**: 2-3 critical insights from `research.md` that shaped the design
 4. **Review Gate**: Confirm the design review gate passed
@@ -174,12 +175,13 @@ Provide brief summary in the language specified in spec.json:
 **Requirements Not Approved**:
 - **Stop Execution**: Cannot proceed without approved requirements
 - **User Message**: "Requirements not yet approved. Approval required before design generation."
-- **Suggested Action**: "Run `/kiro-spec-design $1 -y` to auto-approve requirements and proceed"
+- **Suggested Action**: Review `requirements.md`; if you accept it, set `approvals.requirements.approved` to `true` in `{{KIRO_DIR}}/specs/<feature-name>/spec.json`, then invoke `@kiro-spec-design <feature-name>` again. If the requirements were generated by this workflow, invoke `@kiro-spec-design <feature-name> -y` to approve them during successful design finalization.
+- If you already passed `-y` and it was blocked because `approvals.requirements.generated !== true`, `-y` cannot approve these requirements; review them and set the approval manually.
 
 **Missing Requirements**:
 - **Stop Execution**: Requirements document must exist
-- **User Message**: "No requirements.md found at `{{KIRO_DIR}}/specs/$1/requirements.md`"
-- **Suggested Action**: "Run `/kiro-spec-requirements $1` to generate requirements first"
+- **User Message**: "No requirements.md found at `{{KIRO_DIR}}/specs/<feature-name>/requirements.md`"
+- **Suggested Action**: "Run `@kiro-spec-requirements <feature-name>` to generate requirements first"
 
 **Template Missing**:
 - **User Message**: "Template file missing at `{{KIRO_DIR}}/settings/templates/specs/design.md`"
@@ -196,15 +198,15 @@ Provide brief summary in the language specified in spec.json:
 **Spec Gap Found During Design Review**:
 - **Stop Execution**: Do not write a patched-over `design.md`
 - **User Message**: "Design review found a real spec gap or ambiguity that must be resolved before design can be finalized."
-- **Suggested Action**: Clarify or fix `requirements.md`, then re-run `/kiro-spec-design $1`
+- **Suggested Action**: Clarify or fix `requirements.md`, then retry `@kiro-spec-design <feature-name>` with the original flags. Keep the original `-y` if the current requirements are eligible; otherwise have the user review and approve the current requirements before retrying.
 
 ### Next Phase: Task Generation
 
 **If Design Approved**:
-- Review generated design at `{{KIRO_DIR}}/specs/$1/design.md`
-- **Optional**: Run `/kiro-validate-design $1` for interactive quality review
-- Then `/kiro-spec-tasks $1 -y` to generate implementation tasks
+- Review generated design at `{{KIRO_DIR}}/specs/<feature-name>/design.md`
+- **Optional**: Run `@kiro-validate-design <feature-name>` for interactive quality review
+- Then `@kiro-spec-tasks <feature-name> -y` to generate implementation tasks
 
 **If Modifications Needed**:
-- Provide feedback and re-run `/kiro-spec-design $1`
+- Provide feedback and re-run `@kiro-spec-design <feature-name>`
 - Existing design used as reference (merge mode)
