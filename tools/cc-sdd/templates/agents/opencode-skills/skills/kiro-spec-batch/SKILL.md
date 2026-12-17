@@ -53,6 +53,18 @@ Spec Batch Plan:
 
 If roadmap contains `## Existing Spec Updates` or `## Direct Implementation Candidates`, mention them separately as non-batch items so the user can see the whole decomposition.
 
+## Mandatory Correctness Planning Checks
+
+Before dispatching any feature, resolve and read exactly `{{KIRO_DIR}}/settings/spec-correctness/workflow.md` under the active project root. If it is missing or unreadable, stop batch planning and report the attempted resolved path. Do not use the repository template source, another project's or installation's copy, or any fallback.
+
+For every feature, apply the loaded rule at the existing phase review boundaries:
+
+- **Before the existing design approval/write gate**, check the complete design draft against the complete approved requirements. Apply `## Correctness Properties` and `## Design review`: require a supported disposition for every applicable approved source clause; check exact and unambiguous source links and whether each disposition is supported by its assessment sources; and check every proposed property's unique ID, source links, rules, domain and preconditions, required coverage, and oracle. Compare its rules, scope, coverage, and oracle with the linked approved clauses. Approved clauses remain authoritative. Flag missing dispositions, unsupported/inexact assessments, incomplete property definitions, and properties that add to, weaken, or contradict approved behavior. An unresolved proposed property must retain its ID and known links, state why it is unresolved, and name missing fields.
+- **Before the existing task approval/write, task-plan review, and task-graph gates**, check the complete generated task plan using `## Task planning`. Check exact property or unresolved-clause and approved-source links; evidence required for each addressed approved acceptance condition; acceptance-critical versus supplementary classification; test owner and producing task, approved procedure, and reviewer when different; and default sequential plus direct and transitive `_Depends:_` ordering. Required evidence must be producible and reviewable before the task that requires it can close. Missing or blocked ownership, links, evidence, method approval, producer/reviewer, or evidence order blocks approval.
+- After any repair, including cross-spec remediation in Step 4, rerun the affected check against the complete repaired draft before it proceeds through its existing approval/write or readiness gate. After a task-plan repair, rerun the complete task-planning check. Report precise gaps and the repair or earlier phase needed; do not invent properties or change approved acceptance. Missing dispositions or blocked evidence ownership/order mean the feature and batch are not ready.
+
+These are mandatory checks in addition to—not replacements for—the existing phase approval, review, task-graph, and batch readiness gates. `-y` does not bypass them. Preserve the existing phase approvals, batch dependency-wave delegation, approval routes, output/file handling, and specification language. Cite the installed rule sections `## Correctness Properties`, `## Design review`, and `## Task planning`; do not duplicate their full guidance.
+
 ## Step 3: Execute Waves
 
 For each wave, dispatch all features in the wave as **parallel sub-agents**.
@@ -65,13 +77,14 @@ Bind the feature argument in each phase to "{feature-name}" (including `$1` or `
 
 1. Read the brief at {{KIRO_DIR}}/specs/{feature-name}/brief.md for feature context
 2. Read the roadmap at {{KIRO_DIR}}/steering/roadmap.md for project context
-3. Execute the full spec pipeline. For each phase, read the corresponding skill's SKILL.md for complete instructions (templates, rules, review gates):
+3. Use the batch controller's loaded `{{KIRO_DIR}}/settings/spec-correctness/workflow.md` and complete the Mandatory Correctness Planning Checks above for this feature. Keep each complete design and task-plan draft at its existing review boundary; do not cross an approval/write gate until its applicable check passes.
+4. Execute the full spec pipeline. For each phase, read the corresponding skill's SKILL.md for complete instructions (templates, rules, review gates):
    a. Initialize: If spec.json already exists, reuse that spec without reinitializing or renaming it. Otherwise read .opencode/skills/kiro-spec-init/SKILL.md; use the brief as the project description and initialize spec.json and requirements.md in the existing brief directory. Later phases may update their own artifacts.
    b. Generate requirements: Read .opencode/skills/kiro-spec-requirements/SKILL.md and execute for feature "{feature-name}"
    c. Generate design: Read .opencode/skills/kiro-spec-design/SKILL.md and execute with arguments "{feature-name} -y", including required design review
    d. Generate tasks: Read .opencode/skills/kiro-spec-tasks/SKILL.md and execute with arguments "{feature-name} -y", including required task review
-4. Let each successful phase record its approvals through its documented fast-track flow. If a phase review fails or needs human input, stop this feature and report the blocker; do not force its approvals to true
-5. Report completion with file list and task count
+5. Let each successful phase record its approvals through its documented fast-track flow. If a correctness check or phase review fails or needs human input, stop this feature and report the precise blocker; do not force its approvals to true or report it ready.
+6. Report completion with file list and task count only after all applicable checks and phase gates pass
 ```
 
 If multi-agent is not available, execute features in the wave sequentially.

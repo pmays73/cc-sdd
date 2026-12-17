@@ -71,10 +71,23 @@ Use after implementation when you need feature-level validation across tasks.
   - requirements coverage
   - design alignment
   - full-suite evidence
+- On OpenCode Skills, it also loads the installed correctness workflow from the active project's `{{KIRO_DIR}}/settings/spec-correctness/workflow.md` and checks cross-task evidence freshness and completeness. If that exact file is missing or unreadable, validation stops and reports the attempted path; it does not fall back to another copy. This check is read-only and returns exact missing evidence references to the controller.
 - Possible outcomes:
   - `GO`
   - `NO-GO`
   - `MANUAL_VERIFY_REQUIRED`
+
+### Correctness records and what their results establish
+
+The correctness workflow is available in `opencode-skills`. It installs its rule at `{{KIRO_DIR}}/settings/spec-correctness/workflow.md`. The project records it governs are `design.md` (`## Correctness Properties`) and `tasks.md` (`## Correctness Evidence`); run and review findings and their separate reports must remain accessible from the property's evidence record.
+
+Keep these results distinct:
+
+- **Delivery/install checks** establish that the package/install path places the expected files for a profile. They do not establish that an agent discovers, invokes, or behaves according to the installed workflow.
+- A task property's **`verified`** verdict establishes only that every `INV-04` condition passed for that property's recorded evidence context. It does not by itself establish task or feature completion, release readiness, or integration conformance.
+- A maintainer **integration conformance claim** requires runtime evidence for every criterion applicable under `INV-07` on that particular integration and surface (`AC-08.2`). Package checks, installed files, task verdicts, a project-level `GO`, or a release decision are not substitutes.
+
+Release assessment requires successful delivery and the complete approved behavioral scenario set on OpenCode Skills, including independent and inline review where available. A known applicable failure means `NO-GO`; incomplete required evidence without a known failure means `MANUAL_VERIFY_REQUIRED`. Without sufficient criterion-by-criterion runtime evidence, OpenCode Skills has no conformance claim.
 
 ## Supporting Skills
 

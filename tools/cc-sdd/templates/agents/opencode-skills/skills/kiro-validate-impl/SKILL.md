@@ -81,6 +81,19 @@ For each detected feature:
 - For `SMOKE_COMMANDS`, choose the lightest trustworthy runtime-liveness check for the app shape (for example: root URL load, Electron launch, CLI `--help`, service health endpoint, mobile simulator/e2e harness if one already exists)
 - If multiple candidates exist, prefer the command with the smallest setup cost that still exercises the real built artifact
 
+### Correctness Evidence Gate
+
+Before feature-level checks or a `GO` decision, resolve and read the installed rule at the active project's exact path `{{KIRO_DIR}}/settings/spec-correctness/workflow.md`. Do not search another installation or use a bundled/repository copy as fallback. If the file is missing or unreadable, stop the correctness-dependent validation and report the exact attempted path. Preserve any already-established concrete failure as `NO-GO`; otherwise report `MANUAL_VERIFY_REQUIRED`. Do not return `GO`.
+
+Apply the loaded rule's **Evidence ownership, recovery, and completion** section to the feature's `design.md`, `tasks.md`, and linked evidence. This is a read-only check; do not repair, rewrite, or infer evidence:
+
+- Check evidence across all tasks relevant to the feature, not only the task that most recently changed. Match every property and source-clause reference to the current approved design, task plan, and source clauses. Check evidence-context identity for the evaluated implementation, test, source clauses, and consumed inputs; changed context requires fresh evidence.
+- Check that run IDs are unique per property; records and separately reported findings are retrievable from the property's `## Correctness Evidence` record (`AC-06.18`); required fields, outcomes, review findings, and verdict conditions are complete; and every earlier assertion failure or execution problem conflicting with a pass has the evidence-supported disposition required by `AC-07.11`.
+- Apply `INV-04` and the task gates: an acceptance-critical property needs a current `verified` verdict (`AC-04.8`); an unresolved source-clause assessment needs the required acceptance-condition evidence (`AC-04.9`); and a changed acceptance condition needs normal requirements approval plus fresh evidence (`AC-04.10`). User direction cannot waive these requirements (`INV-08`). Keep supplementary deferrals visible; they are not passes.
+- If any required reference is missing, inaccessible, stale, ambiguous, duplicated, or cannot be matched to the exact evidence context, return its exact reference to the controller (record path and section/property/run/finding ID, plus the missing linked report or context reference and why it is needed). Do not edit the evidence or task record. The controller may recover only from accessible, retrievable evidence matching that exact context; otherwise the affected check must be rerun. Missing required evidence prevents `GO`; absent a known concrete failure, use `MANUAL_VERIFY_REQUIRED`.
+
+This gate supplements, and does not replace, existing feature-level checks or their `GO`, `NO-GO`, and `MANUAL_VERIFY_REQUIRED` meanings. A task-level `verified` verdict establishes only that the property's `INV-04` conditions were met for its recorded evidence context; it does not by itself establish task/feature completion, release readiness, or integration conformance.
+
 ### 3. Execute Integration Validation
 
 #### Mechanical Checks (run commands, use results)
@@ -159,6 +172,7 @@ Provide summary in the language specified in spec.json:
   - TBD/TODO grep: CLEAN | <count> matches
   - Secrets grep: CLEAN | <count> matches
   - Smoke boot: PASS | FAIL | MANUAL_REQUIRED
+- CORRECTNESS_EVIDENCE: <current/incomplete; include exact missing or inaccessible references returned to controller; no record edits>
 - INTEGRATION:
   - Cross-task contracts: <status>
   - Shared state consistency: <status>
@@ -193,7 +207,7 @@ If NO-GO, REMEDIATION is mandatory — identify the exact issue and what needs t
 ### Next Steps Guidance
 
 **If GO Decision**:
-- Feature validated end-to-end and ready for deployment or next feature
+- Feature-level integration checks passed. This result alone does not establish package release readiness or any integration conformance claim.
 
 **If NO-GO Decision**:
 - Address integration issues listed

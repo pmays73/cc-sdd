@@ -31,6 +31,14 @@ Interactive design quality review for feature **$1** based on approved requireme
    - Additional steering files only when directly relevant to architecture boundaries, integrations, runtime prerequisites, domain rules, security/performance constraints, or team conventions that affect implementation readiness
    - Use explicitly requested skills and task-relevant local skills/playbooks, including design, accessibility, and UX. Select by description and read only needed guidance, even for small tasks; preserve required checks and host/project rules.
 
+### Mandatory Correctness Check (before quality review)
+
+- Resolve and read only `{{KIRO_DIR}}/settings/spec-correctness/workflow.md` under the active project root. Do not use the repository template, another project's or installation's copy, or any fallback. If this exact file is missing or unreadable, stop and report the attempted resolved path; do not continue the review or make a GO decision.
+- Before the existing quality review, load and apply the installed rule's `## Correctness Properties` and `## Design review` sections to the complete published `design.md` and the complete approved requirements. This validator checks existing content only: do not edit or silently repair `design.md`.
+- Check every applicable approved source clause for a disposition, exact and unambiguous source links, and an assessment supported by its stated assessment sources: `property proposed` must be justified by the uncovered observable behavior, `no property` must state its supported reason, and `unresolved` must state what is unknown or missing. Check proposed properties for unique IDs, exact source links, and all required definitions. For an incomplete proposal, require an `unresolved` clause assessment retaining the proposed ID and known links, its reason, and every missing field among **Rules**, **Domain and preconditions**, **Oracle**, **Oracle justification**, and **Required coverage**; for unresolved suitability, require what is unknown and do not invent an ID.
+- Compare each proposed property's rules, scope, coverage, and oracle with its linked approved clauses. Flag any added, weakened, or contradictory behavior; approved clauses remain authoritative, and any changed acceptance condition must follow normal requirements approval.
+- If any assessment or property check fails, the decision is **NO-GO**. Return the published design through `/kiro-spec-design $1` review/repair and repeat validation before task planning. Do not recommend proceeding to task generation while these checks fail.
+
 #### Parallel Research
 
 The following research areas are independent and can be executed in parallel:

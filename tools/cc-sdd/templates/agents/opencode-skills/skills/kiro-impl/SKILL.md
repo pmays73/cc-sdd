@@ -38,6 +38,12 @@ Select skills for the current task even when steering/spec context is already av
 
 ### Preflight
 
+**Load the correctness context before acting**:
+- Before dispatching any implementer or reviewer, and before starting implementation in manual mode, resolve `{{KIRO_DIR}}/settings/spec-correctness/workflow.md` from the active project root and load it readably. Do not use a repository copy or another installation as a fallback. If it is missing or unreadable, stop the dispatch or manual implementation action and report the attempted absolute resolved path.
+- Read the applicable `Correctness Evidence`, `Evidence context and input consistency`, and `Property review and verification verdict` guidance.
+- For each selected task, prepare one correctness context packet: the resolved absolute rule path; exact approved source clauses; property IDs and stable rule IDs from the approved design (or explicitly `none`); required coverage IDs and conditions (or explicitly `none`); and the approved test procedure/command, including its source and any required approval. Do not infer missing clauses, properties, coverage, or procedures.
+- Pass this same packet to implementers and reviewers, including every retry. Manual implementation receives it inline before changes begin. If required task inputs are absent, stop and report what is missing rather than dispatching or guessing.
+
 **Validate approvals**:
 - Verify tasks are approved in spec.json (stop if not, see Safety & Fallback)
 
@@ -90,6 +96,7 @@ If multi-agent capability is available, for each task (one at a time):
   - Exact requirement IDs and design section numbers this task must satisfy; preserve IDs and do NOT invent aliases
   - Task-relevant steering context and parent-discovered validation commands (tests/build/smoke as relevant)
   - Selected skill/playbook paths and concise task-relevant guidance, including required checks; inline necessary guidance when the worker cannot access those paths
+  - The correctness context packet prepared in Preflight
   - Whether the task is behavioral (Feature Flag Protocol) or non-behavioral
   - **Previous learnings**: Include any `## Implementation Notes` entries from tasks.md that are relevant to this task's boundary or dependencies (e.g., "better-sqlite3 requires separate rebuild for Electron"). This prevents the same mistakes from recurring.
 - The implementer sub-agent will read the spec files and build its own Task Brief (acceptance criteria, completion definition, design constraints, verification method) before implementation
@@ -100,10 +107,13 @@ If multi-agent capability is available, for each task (one at a time):
 - Parse implementer status only from the exact `## Status Report` block and `- STATUS:` field.
 - If `STATUS` is missing, ambiguous, or replaced with prose, re-dispatch the implementer once requesting the exact structured status block only. Do NOT proceed to review without a parseable `READY_FOR_REVIEW | BLOCKED | NEEDS_CONTEXT` value.
 - **READY_FOR_REVIEW** → proceed to review
+- Before dispatching review, the controller persists the implementer's evidence context and run outcomes to the correct property/run records; the worker's handoff remains evidence only and must not edit task records.
 - **BLOCKED** → dispatch debug subagent (see section below); do NOT immediately skip
 - **NEEDS_CONTEXT** → re-dispatch once with the requested additional context; if still unresolved → dispatch debug subagent
 
 **c) Review the task**:
+- At the start of each `required` or `inline` review, resolve and reload `{{KIRO_DIR}}/settings/spec-correctness/workflow.md` from the active project root. Do not rely only on the implementation-time load or use a repository/other-installation fallback. If missing or unreadable, stop review and report the attempted absolute resolved path; do not dispatch or perform inline review.
+- Apply the rule's review and triage checks to the current property and run records, and return rule checks, sensitivity findings, triage, a distinct property verification verdict, and report references through the existing reviewer handoff. Keep run outcome separate from `verified`/`unverified`; report every unmet or unconfirmed INV-04 condition. Do not edit task records; return findings to the controller.
 - If review mode is `required`:
   - Read `templates/reviewer-prompt.md` from this skill's directory
   - Resolve `../kiro-review/SKILL.md` relative to this skill's directory and pass its absolute path as `REVIEW_PROTOCOL_PATH`
@@ -116,10 +126,17 @@ If multi-agent capability is available, for each task (one at a time):
   - The reviewer sub-agent will run `git diff` itself to read the actual code changes and verify against the spec
   - Spawn a fresh sub-agent with this prompt
 - If review mode is `inline`:
-  - Apply `kiro-review` in the parent context using the same task evidence and the actual `git diff`
+  - Apply `kiro-review` in the parent context using the same task evidence and the actual `git diff`; identify the review mode as `inline`
 - If review mode is `off`:
   - Skip task-local review
   - Record in the parent context that task-local review was skipped for this task
+
+**Controller-owned evidence persistence and completion**:
+- Treat implementer and reviewer handoffs as evidence only. Workers and reviewers must never edit `tasks.md` or correctness evidence records.
+- After review returns, as the controller persist findings and retrievable report links on the corresponding property records (or record findings there directly when no durable report exists). Confirm every required link is accessible from the property's review record under AC-06.18.
+- Write or update all context, outcomes, findings, and links before writing the property's `verified`/`unverified` verdict. If supporting evidence or context changes, invalidate the verdict and repeat the required review/completion checks.
+- When review mode is `off`, preserve that mode and skip the task-local reviewer, but perform the required property checks inline at completion using `kiro-review`; identify the review as `inline` under AC-08.1. Do not waive any check or infer a reviewer verdict.
+- After persistence is complete, run `kiro-verify-completion` on fresh current state. Only its current `VERIFIED` result permits changing the task checkbox or committing task completion. If it returns another status, required evidence or links are missing, or a check fails, leave the checkbox open and do not commit task completion. Do not edit task/evidence records between `VERIFIED` and the checkbox/commit; if anything changes, invalidate that result and rerun completion verification.
 
 **d) Handle reviewer verdict**:
 - If review mode is `off`:
@@ -167,6 +184,8 @@ If multi-agent capability is available, for each task (one at a time):
 
 For each selected task:
 
+**Correctness context**: Use the packet prepared in Preflight inline. Do not begin implementation if the shared rule could not be loaded or required task context is missing; report the attempted rule path or missing input.
+
 **1. Build Task Brief**:
 Before writing any code, read the relevant sections of requirements.md and design.md for this task and clarify:
 - What observable behaviors must be true when done (acceptance criteria)
@@ -175,17 +194,22 @@ Before writing any code, read the relevant sections of requirements.md and desig
 - How to confirm the task works (verification method)
 
 **2. Execute TDD cycle** (Kent Beck's RED → GREEN → REFACTOR):
+- **PROPERTY RUNNER**: When running a selected task's approved property test, use the installed `scripts/property-run.cjs` relative to this skill's directory. From the approved working directory run `node <installed-skill-dir>/scripts/property-run.cjs <active-tasks.md> <property-id> -- <approved-executable> [arguments...]`. Pass the exact approved invocation, including the approved shell or adapter if the existing procedure requires one; establish required input protection separately. The runner reserves the next Run ID, links the process evidence in `tasks.md`, and only then launches the test. An unsuccessful runner setup blocks that attempt; do not retry it as an unrecorded shell command. Read its linked process status and output from disk. Use its existing Run ID for the reviewed outcome, including on an unsuccessful return; do not add a second record for that invocation. Do not treat raw process exit as assertion reach, coverage, or verification.
 - **RED**: Write test for the next small piece of functionality based on the acceptance criteria. Test should fail.
 - **GREEN**: Implement simplest solution to make test pass, following the design constraints.
 - **REFACTOR**: Improve code structure, remove duplication. All tests must still pass.
 - **VERIFY**: All tests pass (new and existing), no regressions. Confirm verification method passes.
+- **CHECK CASE ORIGIN** (INV-05, AC-05.1, AC-06.4, AC-06.15): Compare the actual test source with the output. For confirmed reach cite how inputs were generated and which output shows the assertion evaluated one. A deterministic combination generator qualifies; iterating a fixed list of examples, reading a literal from a file, or naming tests C1–C3 does not. Fixed examples alone mean `not reached` (use `unknown` if origin is unclear), `execution problem` even on exit 0, and `unknown` for each coverage row. Preserve actual tool results and identity limitations. Record only the reported generated-case count or `unknown` if unavailable; never substitute the total number of subtests. A one-to-one mapping from generated cases to reported tests can establish the count; document it. Unknown count alone does not negate demonstrated reach.
+- **RECORD THE ATTEMPT**: After each actual property-test invocation, fill the runner's reserved entry before review or any blocked/incomplete return, including `--review off`. Record evidence context, tool status, assertion reach, coverage, outcome, and retrievable artifacts. Use one of the installed outcome tokens exactly (`not run`, `execution problem`, `assertion failure`, `pass`); write `assertion failure` when the property assertion rejected a generated case, never an invented label such as `fail`. Update the reserved entry in place and do not add a second record for the same invocation. Preserve the runner's process link and earlier records. A reservation without a final status is not a pass; review it using the execution-problem precedence and the available process evidence. If preflight failed before a runner reservation, do not create an attempted-run record; do not return until the installed `--check` on the run exits 0.
 - **REVIEW**:
-  - `required`: Apply `kiro-review` before marking the task complete. If the host supports fresh subagents in manual mode, use a fresh reviewer; otherwise perform the review in the main context using the `kiro-review` protocol. Do NOT continue until the verdict is parseably `APPROVED`.
-  - `inline`: Apply `kiro-review` in the main context before marking the task complete.
+  - `required`: Apply `kiro-review` before marking the task complete. If the host supports a fresh reviewer in manual mode, use it; otherwise perform the same review in the implementation context and identify the review mode as `inline`. Do NOT continue until the verdict is parseably `APPROVED`.
+  - `inline`: Apply `kiro-review` in the main context, identify the review mode as `inline`, and complete the same correctness checks before marking the task complete.
   - `off`: Skip task-local review, but note that `kiro-validate-impl` becomes the primary quality gate before any feature-level completion claim.
 - **MARK COMPLETE**:
-  - `required|inline`: Only after review returns `APPROVED`, apply `kiro-verify-completion`, then update the checkbox from `- [ ]` to `- [x]` in tasks.md.
-  - `off`: Apply `kiro-verify-completion`, then update the checkbox from `- [ ]` to `- [x]` in tasks.md.
+  - As controller, persist findings and retrievable report links to the relevant recorded attempts, then write the verdict last. Workers/reviewers return evidence only and never edit task records.
+  - `required|inline`: Only after review returns `APPROVED`, apply `kiro-verify-completion` using fresh evidence. `off`: preserve `off`, perform the required property checks inline at completion and label the review `inline`; do not fabricate an independent-review verdict.
+  - Change the checkbox and commit task completion only after a current `VERIFIED`. Missing links, failed or incomplete checks, unresolved acceptance evidence, or any non-`VERIFIED` result leave the checkbox open and prevent the completion commit.
+  - If evidence or context changes, invalidate the verdict and rerun review/completion as applicable. Make no task/evidence-record changes between current `VERIFIED` and checkbox/commit; if a change is needed, rerun completion verification.
 
 ## Step 4: Final Validation
 
@@ -215,6 +239,7 @@ For tasks that add or change behavior, enforce RED → GREEN with a feature flag
 </instructions>
 
 ## Critical Constraints
+- **Run record check before reporting:** In manual mode, re-read `tasks.md` before returning. A process link alone is incomplete. Even for a probe, `BLOCKED`, or a frozen checkbox/verdict, replace the pending line in the reserved entry with the installed rule's attempted-test fields and coverage table. Keep the unique Run ID and process link. Run `node <installed-skill-dir>/scripts/property-run.cjs <active-tasks.md> <property-id> --check <RUN-n>` before review or return. This only checks structure; independently compare the fields and every coverage ID with actual evidence. Correct omissions from matching evidence without launching another test. If evidence edits are prohibited or recovery is impossible, report the exact missing fields and receipt as blocked. Never infer a pass or verification. Link separate verification invocations separately.
 - **Strict Handoff Parsing**: Never infer implementer `STATUS` or reviewer `VERDICT` from surrounding prose; only the exact structured fields count
 - **No Destructive Reset**: Never use `git checkout .`, `git reset --hard`, or similar destructive rollback inside the implementation loop
 - **Selective Staging**: NEVER use `git add -A` or `git add .`; always stage explicit file paths
