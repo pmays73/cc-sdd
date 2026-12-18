@@ -31,7 +31,7 @@ Task-graph sanity review: `PASS` (independent).
   - Report missing test capabilities and affected checks; adopt a dependency or method change only after explicit approval, without waiving verification.
   - Reject an order when required current evidence is absent and cannot be produced and reviewed before closure. Check both sequential order and transitive prerequisites.
   - _Boundary: Shared correctness rule_
-  - _Requirements: REQ-03, AC-03.1, AC-03.2, AC-03.3, AC-03.4, AC-03.5, AC-03.6, REQ-04, AC-04.1, AC-04.2, AC-04.3, AC-04.4, AC-04.5, AC-04.6, AC-04.7, AC-04.11, INV-06, INV-08_
+  - _Requirements: REQ-03, AC-03.1, AC-03.2, AC-03.3, AC-03.4, REQ-04, AC-04.1, AC-04.2, AC-04.3, AC-04.4, AC-04.5, AC-04.6, AC-04.7, AC-04.11, INV-06, INV-08_
 
 - [x] 2.3 Define reproducible run records and outcomes
   - Define fixed English headings, table columns, and field labels in `## Correctness Evidence`. Use spec-language prose and field values; preserve IDs and status tokens. Use property-scoped run IDs and preserve accessible references to runs and findings.
@@ -61,7 +61,7 @@ Task-graph sanity review: `PASS` (independent).
   - Pause dependent work and ask for resolution of disputed requirements. For an unknown cause, record the next diagnostic or its absence; ask for direction only when acceptance-critical work is blocked and no diagnostic is available.
   - Keep earlier attempts and require a cited disposition before a new pass can supersede prior conflicting evidence in the same context. Do not weaken approved behavior or correct an unknown cause by guessing.
   - _Boundary: Shared correctness rule_
-  - _Requirements: REQ-03, AC-03.2, AC-03.6, REQ-07, AC-07.1, AC-07.2, AC-07.3, AC-07.4, AC-07.5, AC-07.6, AC-07.7, AC-07.8, AC-07.9, AC-07.10, AC-07.11, INV-03, INV-04_
+  - _Requirements: REQ-03, AC-03.2, REQ-07, AC-07.1, AC-07.2, AC-07.3, AC-07.4, AC-07.5, AC-07.6, AC-07.7, AC-07.8, AC-07.9, AC-07.10, AC-07.11, INV-03, INV-04_
 
 - [x] 2.7 Define evidence recovery and completion checks
   - Give the controller sole ownership of the evidence record and require the verdict last. Recover partial records and missing links only with retrievable matching evidence; rerun checks relying on duplicate IDs or stale, ambiguous, or unrecoverable evidence. Preserve redaction and retention rules.
