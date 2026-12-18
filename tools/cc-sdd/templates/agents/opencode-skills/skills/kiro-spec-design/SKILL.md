@@ -121,9 +121,18 @@ After all findings return, synthesize in main context before proceeding.
 
 ### Step 5: Review Design Draft
 
+- **Mandatory correctness-draft check (before the design review gate):**
+  - Resolve the installed shared rule as `{{KIRO_DIR}}/settings/spec-correctness/workflow.md` under the active project root. Read that exact installed file; do not use the repository template source, another project's or installation's copy, or any fallback.
+  - If the resolved file is missing or unreadable, stop the correctness-dependent design approval action and report the attempted resolved path. Do not proceed to design approval or finalization.
+  - Load and apply the rule's `## Correctness Properties` and `## Design review` sections to the **complete design draft** and the complete set of approved requirements. Preserve the rule's fixed English headings, table columns, labels, IDs, and disposition tokens; write surrounding prose and field values in the specification language.
+  - Require a disposition for every applicable approved source clause, without duplicating parent clauses that add no behavior. Check exact, unambiguous source links and that each `property proposed`, `no property`, or `unresolved` disposition is supported by its stated assessment sources. Flag omitted dispositions, ambiguous or inexact links, and unsupported dispositions.
+  - For every proposed property, check a unique property ID, exact linked clauses, and the complete required definition. If the assessment establishes that a property should be proposed but its expected behavior, applicable inputs, or oracle cannot be specified, require the affected source-clause assessment to be explicitly `unresolved`, retain the proposed property ID and all known source links, state the reason, and name every missing field among **Rules**, **Domain and preconditions**, **Oracle**, **Oracle justification**, and **Required coverage**. Distinguish this from an `unresolved` assessment where suitability itself is undecided; in that case, state what is unknown and do not invent a property ID.
+  - Compare each property's rules, domain and preconditions, required coverage, and oracle with its linked approved clauses. Flag missing fields and any property that adds to, weakens, or contradicts approved behavior. Approved clauses remain authoritative; do not silently change them. A changed acceptance condition must go through normal requirements approval.
+  - If any issue is flagged, repair draft-local issues and repeat this check on the complete repaired draft before the existing design review gate. If resolving an issue requires changing approved behavior, stop and return to normal requirements clarification and approval.
 - Read and apply `rules/design-review-gate.md` from this skill's directory
 - Verify requirements coverage, architecture readiness, and implementation executability before finalizing the design
 - If issues are local to the draft, repair the design and review again
+- After any repair during design review, repeat the mandatory correctness-draft check on the complete revised draft before finalizing it for approval.
 - Keep the review bounded to at most 2 repair passes
 - If the draft exposes a real requirements/design gap, stop and return to requirements clarification instead of papering over it in `design.md`
 

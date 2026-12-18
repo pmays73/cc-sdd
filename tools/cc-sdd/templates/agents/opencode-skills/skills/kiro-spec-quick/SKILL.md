@@ -45,6 +45,21 @@ Display mode banner and proceed to Step 2.
 
 Execute these 4 phases in order:
 
+### Mandatory Correctness Planning Checks
+
+Before entering Phase 3, resolve and read exactly `{{KIRO_DIR}}/settings/spec-correctness/workflow.md` under the active project root. If it is missing or unreadable, stop the correctness-dependent quick-planning action and report the attempted resolved path. Do not use the repository template source, another project's or installation's copy, or any fallback.
+
+Use this installed rule for both planning phases:
+
+- Keep each delegated phase's complete draft at its existing review boundary: the Phase 3 design and Phase 4 task plan must be available to the quick controller before that phase crosses its approval or write gate. Apply the corresponding check below, then continue through the delegated skill's existing gate only if it passes. This is an internal check, not an added user prompt or a replacement for the existing gate.
+- **Before the existing design approval/write gate**, apply `## Correctness Properties` and `## Design review` to the complete quick design draft and the complete approved requirements. Check every applicable source clause for a supported disposition, exact links, and the complete property definition; compare each property's rules, scope, coverage, and oracle with its approved clauses. Approved clauses remain authoritative. A missing disposition, unsupported or inexact assessment, incomplete required property definition, or property that adds to, weakens, or contradicts approved behavior blocks approval. Do not change approved acceptance outside normal requirements approval.
+- **Before the existing task approval/write and task-graph gates**, apply `## Task planning` to the complete generated task-plan draft. Check exact property or unresolved-clause and approved-source links; evidence required for each addressed acceptance condition; acceptance-critical versus supplementary classification; test owner, producing task, approved procedure, and reviewer when different; and default sequential plus direct and transitive `_Depends:_` ordering. Required evidence must be producible and reviewable before the task that needs it can close. Missing or blocked ownership, source/evidence links, method approval, producer/reviewer, or evidence order blocks approval.
+- If a local issue is repaired, rerun the affected check on the **complete repaired draft** before its existing approval/write gate; after task repairs, rerun the full task-planning check. Missing clause dispositions and missing or blocked evidence ownership/order cannot pass an existing quick approval. A requirements or design gap returns to the appropriate earlier phase rather than being repaired by inventing behavior or tasks.
+
+**Strict write hold:** Delegated phases return drafts only. Do not write or approve `design.md`, `tasks.md`, or phase state until the controller's checks pass on the complete current draft. Report any premature write as a gate-sequencing failure.
+
+These are mandatory checks in addition to—not replacements for—the existing requirements, design, task-plan, task-graph, and final sanity-review gates. The existing `-y` invocations and automatic mode do not bypass them. Preserve the existing phase approvals, implementer/reviewer delegation, output/file handling, and specification language. Cite the installed rule sections `## Correctness Properties`, `## Design review`, and `## Task planning`; do not duplicate their full guidance.
+
 ---
 
 #### Phase 1: Initialize Spec (Direct Implementation)

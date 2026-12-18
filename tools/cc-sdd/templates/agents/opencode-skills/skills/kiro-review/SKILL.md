@@ -38,6 +38,26 @@ Provide:
 - Relevant steering excerpts when applicable
 - Relevant `## Implementation Notes` entries when applicable
 
+## Correctness evidence review
+
+At review entry, resolve `{{KIRO_DIR}}/settings/spec-correctness/workflow.md` from the active project root and load it readably. Do not use a repository copy or another installation as a fallback. If it is missing or unreadable, stop the review and report the attempted absolute resolved path; do not dispatch a reviewer or return an approval. For an independent review, resolve and load the rule in the reviewer context as well as consuming the controller's packet. The controller supplies the same correctness context packet used for implementation: the resolved absolute shared-rule path, exact approved source clauses, property and rule IDs, required coverage, and approved procedure/approval source. Confirm the packet path identifies the installed rule being reviewed.
+
+Read the current property records and their run records in `tasks.md`, plus any linked reports, rather than relying only on the implementer's report. Independently compare run and input-identity evidence with the rule, task, approved design, and actual changes. Check assertion reach, run outcome, invoked procedure, coverage, exact evaluated-input identity (including local changes), and the stated identity method/canary or limitation. Keep run outcome distinct from the property verification verdict.
+
+Trace case generation from the test source to evaluated assertions in the output. A loop over fixed examples is not generation. Without demonstrated generated-case reach require `execution problem` and `unknown` coverage, even when every example passes. Reject a subtest total used as the generated-case count without a demonstrated one-to-one mapping; require `unknown` for an unavailable count. Check input-identity limitations independently of this classification.
+
+Describe the actual assertion operands and where expected values come from. Distinguish literal expectations, generator-derived expectations and runtime computations; do not substitute a formula from the design for code the test does not execute. Assess each expectation against its clause separately. If inspection establishes that an attempted property test supplies only fixed examples and no generator, classify that execution problem as `test-tool/test/generator defect` and cite the source. An unrelated input-identity limitation does not make this cause unknown. If the source or execution evidence is insufficient to identify the cause, retain `unknown cause`.
+
+For each reviewed property, return findings that:
+- Identify each rule ID and the assertion(s) that check it, or `unchecked`; assess whether the oracle accepts source-permitted behavior as `yes`, `no`, or `unconfirmed`, and describe each exact clause mismatch or `none`.
+- Identify missing or unknown required coverage by coverage ID.
+- For every designed Rule ID in each Evidence context, exercise a safe representative violation. Under **Sensitivity evidence**, link the case, Evidence context, and every Rule ID it exercises; record the separate sensitivity intervention, linked source-clause reason for rejection, expected assertion, and evidence of the actual assertion rejection. One case may count for multiple rules only when each rule's rejection is demonstrated. Keep this deliberate intervention separate from implementation-run evidence; it is not an implementation-run conflict. A setup failure is not sensitivity evidence. If a necessary sensitivity attempt cannot safely be performed, record the reason under **Missing sensitivity reason**; for an acceptance-critical property, ask the user how to obtain qualifying evidence safely or whether to propose an acceptance-condition change through normal approval.
+- Triage each assertion failure or execution problem only to a supported cause: `implementation violation`, `unsupported property or oracle`, `test-tool/test/generator defect`, `ambiguous/contradictory approved requirement`, or `unknown cause`. Cite supporting evidence and the next action. Do not direct a correction for an unknown cause; record the next diagnostic or why none is available, and ask for direction only when acceptance-critical work is blocked with no diagnostic. Pause work dependent on disputed approved behavior. If a prior failure or execution problem is no longer considered in conflict with a pass in the same context, cite the evidence and explain why.
+- When verification is required, report a distinct property verdict, `verified` or `unverified`, by evaluating every INV-04 condition. For `unverified`, enumerate every unmet or unconfirmed condition and its affected rule, coverage item, run, clause, or evidence. Never derive this verdict from the run outcome alone.
+- Return property/run/finding IDs and report references so the controller can make findings accessible from the property's review record under AC-06.18. If a separate report is used, include its retrievable path or link.
+
+Return these findings through the existing review handoff. Workers and reviewers report findings to the controller and must not edit `tasks.md` or other task evidence records.
+
 ## Outputs
 
 Return one of:
@@ -47,6 +67,7 @@ Return one of:
 Also return:
 - Mechanical results
 - Findings with severity
+- Correctness findings and report references, when applicable, including the distinct property verdict and its unmet/unconfirmed INV-04 conditions
 - Required remediation
 - One-sentence summary
 
@@ -165,6 +186,14 @@ Escalate instead of papering over the issue when:
   - RED phase: VERIFIED | MISSING | N/A
 - FINDINGS:
   1. <specific finding with exact files/spec refs>
+- CORRECTNESS_FINDINGS:
+  - Property: <property ID>; Review mode: independent | inline
+  - Runs/findings/reports: <property and run IDs; retrievable report references>
+  - Rule checks: <rule IDs and assertions or unchecked; oracle result and exact mismatch or none>
+  - Coverage: <missing or unknown coverage IDs, or none>
+  - Sensitivity: <case, context, rules, intervention, expected assertion, actual rejection; or per-rule reason evidence is unavailable>
+  - Triage: <cause, supporting evidence, next action, and cited failure disposition when applicable>
+  - Verification verdict: verified | unverified; <every INV-04 condition and evidence or each unmet/unconfirmed condition>
 - REMEDIATION: <mandatory if REJECTED>
 - SUMMARY: <one sentence>
 ```

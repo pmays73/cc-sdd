@@ -64,9 +64,24 @@ After all parallel research completes, synthesize findings before generating tas
 - Mark optional test coverage subtasks with `- [ ]*` only when they strictly cover acceptance criteria already satisfied by core implementation and can be deferred post-MVP
 - If existing tasks.md found, merge with new content
 
+### Mandatory Correctness Evidence Planning Check
+
+Before the existing Task Plan Review Gate or Task-Graph Sanity Review, resolve and read exactly `{{KIRO_DIR}}/settings/spec-correctness/workflow.md` under the active project root. If it is missing or unreadable, stop and report the resolved path; do not fall back to another installation or guidance. Apply the installed rule's `## Task planning` section to the complete generated task-plan draft before writing `tasks.md`.
+
+Check every task that affects a property, its test, or behavior with an `unresolved` source-clause assessment:
+- Identify each affected property by its exact approved property ID, or each unresolved clause by its exact approved ID or anchored location and clause text. Link the exact approved source clauses in task details; do not use a property ID or broad requirement reference alone as a source link. Keep `_Requirements:_` annotations limited to approved requirement and acceptance-criterion IDs; preserve their exact applicable IDs, including `REQ-*`, `AC-*`, `INV-*`, and `NFR-*` under the existing coverage instructions, and numeric IDs in legacy specs. Keep `PROP-*` IDs and exact approved source-clause references linked in task details, not as replacements for requirement IDs.
+- Check that `_Requirements:_` annotations preserve the applicable approved IDs unchanged and remain consistent with requirement coverage; they do not replace the exact property and source-clause links required in task details.
+- For each approved acceptance condition the task addresses, state the evidence required by its approved verification method and link that evidence requirement to the exact source clause. Identify the test-producing task, its owner and approved procedure, and the task that reviews the evidence when different. Missing ownership, source links, or evidence requirements are blocking gaps.
+- Classify affected properties as acceptance-critical when required evidence needs a `verified` verdict; classify test work as supplementary only when it is not needed for any approved acceptance condition. Optional test work must be supplementary and use `- [ ]*`; keep any deferral visible as a planning decision, not a run outcome. A supplementary deferral cannot replace required verification.
+- Check the project's existing test tools and usual process against each planned property test. Use capable existing tools and name the approved procedure; any created property-based test must run through the usual process or a documented procedure accepted under the approved specification or existing verification approval process. If capability is missing, report each uncovered check and the missing capability. Do not adopt a proposed dependency or changed test method without explicit user approval; method approval does not itself satisfy a required `verified` verdict. Any changed acceptance condition must follow normal requirements approval and have fresh evidence before completion.
+- For every required evidence item, check default sequential task order and direct and transitive `_Depends:_` prerequisites. The plan must name the required evidence, its producing task, and any separate review task; order checks/review downstream of production and make production, review, and retention possible before the task requiring that evidence can close. Reject circular ownership or closure assumptions and any order that cannot produce and review required evidence in time.
+
+If any check fails, do not write `tasks.md` or approve the plan. Report precise uncovered checks and gaps, including missing ownership, links, method approval, evidence, producer/reviewer, or ordering, and the repair and review needed. Do not invent properties or change approved acceptance. After repairing a task-plan-local issue, rerun this complete check before proceeding through the existing plan-review and task-graph gates; a requirements/design gap returns to those phases. The `-y` flag does not bypass this check. Cite the installed rule section `## Task planning`; do not duplicate the rule beyond these operational checks.
+
 ### Step 3: Review Task Plan
 
 - Keep the draft task plan in working memory; do NOT write `tasks.md` yet
+- The Mandatory Correctness Evidence Planning Check above must pass on this complete draft and on any repaired draft before proceeding.
 - Run the `Task Plan Review Gate` from `rules/tasks-generation.md`
 - Review coverage:
   - Every requirement ID appears in at least one task
@@ -104,7 +119,7 @@ Before writing `tasks.md`, run one lightweight independent sanity review of the 
 
 ### Step 4: Finalize
 
-Proceed only when the Task Plan Review Gate is satisfied and the latest task-graph sanity verdict is `PASS`. The `-y` flag never bypasses these review gates.
+Proceed only when the Mandatory Correctness Evidence Planning Check and Task Plan Review Gate are satisfied and the latest task-graph sanity verdict is `PASS`. The `-y` flag never bypasses these review gates.
 
 **Write tasks.md**:
 - Create/update `{{KIRO_DIR}}/specs/$1/tasks.md`

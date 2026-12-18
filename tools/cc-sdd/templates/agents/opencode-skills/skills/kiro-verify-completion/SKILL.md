@@ -66,6 +66,14 @@ Use the language specified in `spec.json`.
 ## Claim-Specific Rules
 
 ### TASK
+Before verifying task completion, resolve `{{KIRO_DIR}}/settings/spec-correctness/workflow.md` from the active project root and load its completion checks. If that exact file is missing or unreadable, report the attempted resolved path and stop; do not use a bundled, repository, or other project's copy. Return `MANUAL_VERIFY_REQUIRED` for this blocked verification.
+
+Alongside the existing task gate below, check the task against the loaded rule's **Evidence ownership, recovery, and completion** sections. Inspect all three completion conditions: (1) every acceptance-critical property has a current `verified` verdict under INV-04 for the exact evidence context; (2) each unresolved source-clause assessment has the evidence required for the linked approved acceptance condition; and (3) any changed acceptance condition has passed normal requirements approval and has fresh evidence showing it is met. User direction cannot waive any condition.
+
+For required evidence, confirm source-clause and property links against the approved design and task, required-versus-supplementary classification, exact current implementation/test/source and consumed-input context, freshness and identity, run outcomes under INV-05, and the separately reviewed property verdict under INV-04. Check assertion reach, all required coverage, rule-to-assertion and oracle findings, per-rule sensitivity evidence, and every unmet or unconfirmed INV-04 condition. Retain prior attempts; unresolved assertion failures or execution problems require an evidence-supported disposition under AC-07.11 before a later pass can supersede them. Confirm findings and required run results are accessible from the property record under AC-06.18, report links are retrievable (or findings are recorded directly when no durable report exists), and retention/redaction limits do not obscure required evidence. Recover gaps only from retrievable evidence matching the exact context; otherwise rerun affected checks or leave verification incomplete. Keep supplementary deferrals visible as planning decisions, never as passes or substitutes for required evidence.
+
+Return current `VERIFIED` only when these correctness checks and every existing completion-gate check below pass. Otherwise preserve the existing verification protocol and return its applicable non-success status; do not write or repair task records.
+
 Require:
 - task-local verification evidence
 - no unresolved blocking findings from review

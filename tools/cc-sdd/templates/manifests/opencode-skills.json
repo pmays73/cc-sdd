@@ -30,6 +30,15 @@
       "when": { "agent": "opencode-skills" }
     },
     {
+      "id": "correctness_workflow",
+      "source": {
+        "type": "templateFile",
+        "from": "templates/shared/spec-correctness/workflow.md",
+        "toDir": "{{KIRO_DIR}}/settings/spec-correctness"
+      },
+      "when": { "agent": "opencode-skills" }
+    },
+    {
       "id": "spec_tenets",
       "source": {
         "type": "templateFile",
