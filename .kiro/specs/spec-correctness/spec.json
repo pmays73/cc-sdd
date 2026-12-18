@@ -1,21 +1,21 @@
 {
   "feature_name": "spec-correctness",
   "created_at": "2026-12-10T19:37:09+01:00",
-  "updated_at": "2026-12-11T14:24:10+01:00",
+  "updated_at": "2026-12-18T21:32:28+01:00",
   "language": "en",
-  "phase": "tasks-generated",
+  "phase": "requirements-generated",
   "approvals": {
     "requirements": {
       "generated": true,
-      "approved": true
+      "approved": false
     },
     "design": {
       "generated": true,
-      "approved": true
+      "approved": false
     },
     "tasks": {
       "generated": true,
-      "approved": true
+      "approved": false
     }
   },
   "ready_for_implementation": false

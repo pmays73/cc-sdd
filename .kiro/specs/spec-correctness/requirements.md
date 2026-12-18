@@ -11,7 +11,7 @@ An example-based test checks a case chosen by hand. A property-based test genera
 - **In scope**: The correctness workflow for OpenCode Skills (`opencode-skills`).
 - **Deferred**: The correctness workflow on all other Skills Mode profiles. Their existing cc-sdd workflows remain available.
 - **Out of scope**: Legacy and deprecated installations as targets or prerequisites, including the Cascade adapter retained for migration; automatic selection or installation of testing dependencies; a new test runner; replacement of existing project test gates; formal proof of correctness; a new bugfix-spec workflow.
-- **Adjacent expectations**: Existing phase approvals, test gates, and review rules remain in force. Changes to approved acceptance conditions follow the normal requirements approval process (see AC-04.10). Hosts that cannot run a separate review follow cc-sdd's existing inline review rules.
+- **Adjacent expectations**: Existing phase approvals and project test gates remain in force in every mode. Inline review can provide findings but cannot establish independent approval of an acceptance-critical property.
 
 ## Ubiquitous Language (Glossary)
 
@@ -33,6 +33,9 @@ An example-based test checks a case chosen by hand. A property-based test genera
 - **Runtime evidence**: An observation of the behavior required by the criterion when the workflow or test is run under its stated conditions. Static instructions show the guidance supplied, not what happens when it runs (AC-08.2).
 - **Review record**: The place where a reviewer can find or follow links to run results and review findings for a property.
 - **Inline review**: Review performed in the same context as the implementation work.
+- **Independent review**: A reviewer working in a separate context that did not produce the implementation or test under review examines the approved clauses, actual changes and primary evidence. A different model is neither necessary nor sufficient.
+- **Existing specification**: A specification whose design was already approved before adoption of the correctness workflow and has not yet been migrated. Missing records alone do not establish this status.
+- **Correctness mode**: The policy governing new correctness work: `off`, `optional` or `strict`. Mode selection does not amend approved acceptance conditions or verification methods.
 
 ## Global Invariants
 
@@ -43,6 +46,7 @@ An example-based test checks a case chosen by hand. A property-based test genera
   - The design specifies the proposed property, and the dispositions recorded under AC-01.6 for its source clauses are not `unresolved` under AC-02.4 or AC-02.7.
   - A `pass` is recorded for the evidence context under review (INV-05, AC-06.1, AC-06.13, AC-06.14).
   - The review confirms that the assertions check each rule identified in the design and that the oracle accepts the behavior allowed by the source clauses (AC-02.1, AC-05.2, AC-05.8).
+  - For an acceptance-critical property, an independent reviewer has approved the property for this evidence context (AC-05.13). This additional condition does not apply to supplementary work.
   - The passing run shows that the property assertion evaluated generated cases covering every item of required coverage (AC-02.2, AC-06.4, AC-06.11).
   - For each rule identified under AC-02.1, a sensitivity check linked to that rule and evidence context shows that the assertion rejected a violation for the reason given by the source clause (AC-05.3, AC-05.11). One case may serve as evidence for several rules if it shows each rejection.
   - No assertion failure or execution problem from testing the implementation in that evidence context lacks a documented disposition under AC-07.11. Rejection deliberately caused by a sensitivity check is not conflicting run evidence.
@@ -54,8 +58,10 @@ An example-based test checks a case chosen by hand. A property-based test genera
 
   Coverage affects the verdict under INV-04, not the run outcome. REQ-06 still applies to available assertion and coverage evidence when `execution problem` takes precedence.
 - **INV-06:** The correctness workflow SHALL keep property and source clause references consistent across design, task plans, and evidence, using exact approved requirement IDs and acceptance criterion IDs where applicable and identifying the exact clause where it has no separate ID.
-- **INV-07:** The correctness workflow SHALL meet each applicable criterion in REQ-01 through REQ-07 on OpenCode Skills, whether or not it claims conformance. A criterion applies when its stated conditions can occur in a workflow or feature documented for OpenCode Skills in the versioned compatibility inventory or required by this specification. Missing required behavior fails the criterion; it does not make the criterion inapplicable.
-- **INV-08:** The correctness workflow SHALL NOT treat user direction at any stage as a waiver of the verification conditions in INV-04 or the task-completion rules in AC-04.8 through AC-04.10.
+- **INV-07:** The correctness workflow SHALL meet each applicable criterion in REQ-01 through REQ-07, REQ-09 and REQ-10 on OpenCode Skills, whether or not it claims conformance. A criterion applies when its stated conditions can occur in a workflow or feature documented for OpenCode Skills in the versioned compatibility inventory or required by this specification. Missing required behavior fails the criterion; it does not make the criterion inapplicable.
+- **INV-08:** The correctness workflow SHALL NOT treat user direction, mode changes, automatic approval, inline review or disabled review as a waiver of the verification conditions in INV-04 or the task-completion rules in AC-04.8 through AC-04.10.
+
+REQ-09 determines when REQ-01 through REQ-07 apply to new work. Existing approved obligations and the integrity of recorded results remain binding in every mode.
 
 ## Functional Requirements
 
@@ -127,6 +133,10 @@ Non-binding examples include an existing test runner with a property-testing ext
 - **AC-05.10:** IF the verdict is `unverified`, THEN the review SHALL identify each unmet or unconfirmed condition in INV-04.
 - **AC-05.11:** WHEN a sensitivity check is attempted, the review SHALL link the case and each rule it exercises (AC-02.1) to the property's evidence context.
 - **AC-05.12:** IF an acceptance-critical property lacks sensitivity evidence that the workflow cannot safely obtain, THEN the workflow SHALL ask the user how to obtain qualifying evidence safely or whether to propose a change to the acceptance condition through normal approval (see INV-08).
+- **AC-05.13:** WHEN an acceptance-critical property is submitted for verification, the workflow SHALL require an independent review of every applicable INV-04 condition and link the reviewer's decision, review context and supporting evidence to the property record.
+- **AC-05.14:** IF independent review is required but unavailable, THEN the workflow SHALL retain `unverified`, keep dependent tasks open and report the missing review as `MANUAL_VERIFY_REQUIRED` unless a known failure requires `NO-GO`.
+- **AC-05.15:** IF review is inline or skipped, THEN the workflow SHALL NOT count that route as independent approval, even when the test passes or review is disabled by the user.
+- **AC-05.16:** WHEN a sensitivity check requires changing an input or implementation, the reviewer SHALL isolate the intervention from the evaluated workspace, preserve the original test and inputs, and identify the deliberate difference in the sensitivity evidence.
 
 ### REQ-06: Report execution evidence
 **Objective:** As a developer, I want to know what ran and how to repeat it, so that I can investigate failures and interpret passing results.
@@ -178,8 +188,40 @@ Non-binding examples include an existing test runner with a property-testing ext
 - **AC-08.4:** IF a concrete failure of an applicable requirement is known on any supported integration during release assessment, THEN the maintainers SHALL report `NO-GO` for the release assessment.
 - **AC-08.5:** IF the evidence required by AC-08.3 is incomplete and no concrete failure under AC-08.4 is known, THEN the maintainers SHALL report `MANUAL_VERIFY_REQUIRED` for the release assessment.
 - **AC-08.6:** IF a supported integration has insufficient runtime evidence for a conformance claim under AC-08.2 and no concrete requirement failure has been observed on that integration, THEN the maintainers SHALL mark the integration as not validated in the release report.
+- **AC-08.7:** WHEN assessing release evidence, maintainers SHALL exercise each mode, project and specification precedence, migration and non-waiver, independent approval, and unavailable, inline and skipped review of acceptance-critical properties.
 
 The release evidence threshold does not narrow applicability under INV-07. Passing the release gate does not establish integration conformance; each claim still requires its own evidence under AC-08.2.
+
+### REQ-09: Choose correctness policy and preserve existing specifications
+**Objective:** As a project owner, I want to choose how property tests affect completion without invalidating existing specifications or silently weakening approved obligations.
+
+#### Acceptance Criteria
+- **AC-09.1:** WHEN a user selects a correctness mode, the workflow SHALL support `off`, `optional` and `strict` as project defaults and as individual specification overrides.
+- **AC-09.2:** WHEN resolving a specification's policy, the workflow SHALL use its explicit override first, otherwise the project default, otherwise `optional`, and report the effective mode and its source.
+- **AC-09.3:** IF a configured mode is invalid, THEN the workflow SHALL identify the invalid setting and stop the affected correctness decision until corrected, without silently selecting another mode.
+- **AC-09.4:** WHERE `off` applies, the workflow SHALL skip new property assessments, property-test proposals, execution and correctness-specific gates, without requiring the correctness resource solely for disabled work or skipping existing approved obligations.
+- **AC-09.5:** WHERE `optional` applies, the workflow SHALL assess clauses and propose applicable properties during design, marking supplementary property-test tasks optional by default under AC-04.11.
+- **AC-09.6:** IF an optional test is not selected, THEN the workflow SHALL omit it from automatic execution, report `not run` and allow completion when all other required checks pass, without treating omission as verification.
+- **AC-09.7:** WHERE `strict` applies, the workflow SHALL require a test and an independently verified verdict for every specified applicable property in the approved plan, treating those properties as acceptance-critical. Clauses assessed as having no property require no invented test; unresolved assessments remain subject to AC-04.9.
+- **AC-09.8:** WHEN opening, implementing or validating an existing specification, the workflow SHALL preserve its approved verification method and allow ordinary checks to proceed without requiring new correctness sections solely because of an installation upgrade or project policy change.
+- **AC-09.9:** WHEN a user explicitly adopts correctness for an existing specification, the workflow SHALL present the proposed assessments, test obligations and review requirements for normal design and task approval before enforcing them, applying AC-04.10 to changed acceptance conditions.
+- **AC-09.10:** IF a policy change would remove or alter an approved verification obligation, THEN the workflow SHALL retain that obligation until the revised method or condition receives the applicable approval and preserve prior attempts and findings.
+- **AC-09.11:** WHEN applying a mode during standalone, quick or batch processing, the workflow SHALL resolve policy separately for each specification and apply the same completion rules, regardless of automatic approval or review options.
+
+### REQ-10: Recover trustworthy evidence from interrupted or concurrent attempts
+**Objective:** As an implementer, I want to distinguish process failures from property failures and recover evidence without losing another attempt or exposing credentials.
+
+#### Acceptance Criteria
+- **AC-10.1:** WHEN attempts compete to update a task record, the workflow SHALL allocate distinct run IDs without overwriting existing entries or report contention after a bounded wait without launching an unrecorded attempt.
+- **AC-10.2:** IF an abandoned reservation prevents progress, THEN the workflow SHALL identify the affected record and provide recovery instructions that preserve prior evidence and do not displace a live owner.
+- **AC-10.3:** WHEN a timeout or cancellation occurs, the workflow SHALL bound the wait for termination of the launched process and its descendants, report any unconfirmed termination and retain the interruption reason separately from the observed process status.
+- **AC-10.4:** IF cancellation is repeated or a child terminates by an external signal, THEN the workflow SHALL distinguish the observed signal from controller cancellation and retain the available status or explicitly mark it unavailable.
+- **AC-10.5:** WHEN checking an attempted run, the workflow SHALL report missing required output artifacts, inconsistencies between the recorded tool status and process evidence, and missing coverage IDs from the approved design before accepting the record as complete.
+- **AC-10.6:** WHEN locating a property or run record, the workflow SHALL ignore heading-like text inside fenced code examples or captured output.
+- **AC-10.7:** IF an evidence update cannot safely preserve existing content and access restrictions, THEN the workflow SHALL leave the original intact and identify the failed update and recovery action.
+- **AC-10.8:** WHEN capturing or sharing command arguments and output, the workflow SHALL exclude credentials, follow project retention and disclosure rules, and identify any resulting evidence limitations without treating withheld evidence as proof.
+- **AC-10.9:** IF the approved test command requires a platform-specific launcher, THEN the workflow SHALL describe the approved invocation or report the missing prerequisite without silently changing the command or its interpretation.
+- **AC-10.10:** WHEN following installed guidance in a user project, the workflow SHALL provide the rules needed for each decision without requiring access to the maintainers' specification or internal criterion identifiers.
 
 ## Non-Functional Requirements
 
